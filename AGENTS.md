@@ -91,8 +91,9 @@ there.
   `flock .lake/manual-build.lock git commit -m "Chapter: <Title>" -- <files>`
   End the message with `Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>`.
 - The chapter must build without errors before you commit. Fix your own warnings.
-- **After every commit, run `scripts/site.sh`.** It builds the whole manual and regenerates the HTML (under the
-  lock), so Tomáš can read chapters as they land. Do not run `lake build` for the whole manual separately.
+- **After every commit, run `scripts/site.sh`.** It builds the committed manual (HEAD, in the worktree `.lake/site`)
+  and regenerates the HTML under the lock, so Tomáš can read chapters as they land. Other agents' unfinished
+  chapters do not affect it. Do not run `lake build` for the whole manual separately.
 
 ## Gaps
 
