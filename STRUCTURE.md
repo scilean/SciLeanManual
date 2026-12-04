@@ -1,7 +1,7 @@
 # Proposed manual structure (draft 2026-12-04, for review)
 
-One Verso manual for NumLean, LeanAD (package `NumLeanAD`) and SciLean, written against their `main`
-(NumLean main `8ce137ad` and SciLean/LeanAD bumped to it). Every example is a checked `lean` block with
+One Verso manual for NumLean, NumLeanAD and SciLean, written against their `main`
+(NumLean main `8ce137ad` and SciLean/NumLeanAD bumped to it). Every example is a checked `lean` block with
 its `leanOutput`.
 
 ## AI warning
@@ -50,7 +50,7 @@ norms and inner products, generic `R`, and statements at ℝ.
    `RealModelOps`/`ComplexModelOps`.
 9. **Generic code.** The `{R Rs} [RealModelOps R Rs]` binder, the operation classes on states (`Axpy`,
    `Inner`, `RNorm`, …), product states `R^[n] × R^[m]` and complex states as vectors. One function
-   run at Float64 and Float32. This is what SciLean's solver signatures and LeanAD's generic `!` forms assume.
+   run at Float64 and Float32. This is what SciLean's solver signatures and NumLeanAD's generic `!` forms assume.
 10. **Reasoning at ℝ.** `ToReal`, `LawfulRealModelOps`, `toRn`/`toRealMatrix`, `open scoped NumLean.Bridge`;
     a program and its exact theorem (idea from the `reflect` example of NumLeanIntro). Prepares the
     reading of SciLean's `TopicSpec` theorems.
@@ -64,10 +64,10 @@ norms and inner products, generic `R`, and statements at ℝ.
 15. **The kernel language (brief).** One short chapter, a taste only: an element kernel with `kernel%`, a
     `kernel_fn` with `spec`/`impl`/`correct`, launching it on tensors, and how it reaches compiled C on the host
     (`@[kernel_extern]`). Points to the grammar (`NumLean/Kernel/Notation/Syntax.lean`) and the examples
-    (`Tests/Kernel/Notation/Programs.lean`, `Tests/Kernel/Lib/Examples/`). LeanAD's AD of kernels
+    (`Tests/Kernel/Notation/Programs.lean`, `Tests/Kernel/Lib/Examples/`). NumLeanAD's AD of kernels
     (`NumLeanADKernel`) gets one sentence.
 
-## Part II: Differentiation (LeanAD)
+## Part II: Differentiation (NumLeanAD)
 
 16. **Derivatives.** `set_default_scalar`, `∂`, `∂>` (JVP), `<∂` (VJP), `∇`, forward vs reverse mode, and
     dual numbers. This is the book's Symbolic Differentiation and Automatic Differentiation chapters,
@@ -88,13 +88,13 @@ norms and inner products, generic `R`, and statements at ℝ.
     plain closures (`fdf`, `fg`, `fjac`). State classes (`Axpy`, `Inner`, `RNorm`), and why `rnorm`
     instead of `‖·‖`. How specs read: status-conditional, textbook-equality and error-bound theorems at ℝ.
     Source: `SciLean/Basic.lean`.
-23. **Root finding.** Bracketing, secant, Newton, and systems. The derivative comes from LeanAD (`∂>!`),
+23. **Root finding.** Bracketing, secant, Newton, and systems. The derivative comes from NumLeanAD (`∂>!`),
     with finite differences as the alternative.
 24. **Quadrature.** Fixed rules, certified Gauss–Legendre, adaptive `integrate`, and infinite intervals.
 25. **Interpolation.** 1D methods, spline boundary conditions, Chebyshev, 2D.
 26. **Linear algebra.** LU/Cholesky/tridiagonal, QR and least squares, Schur/SVD, Arnoldi/Lanczos, CG/GMRES.
 27. **Optimization.** `minimize` (L-BFGS, GD, line searches), Newton, Nelder–Mead, 1D. Gradients from
-    LeanAD's `∇!`.
+    NumLeanAD's `∇!`.
 28. **ODEs.** `solve`/`solveFixed`/`solveUntil`, tableaus, dense output, events, in-place forms. States
     beyond `R^[n]` (product and complex states, from `UsageGeneral`).
 29. **Finite differences and conservation laws.** Stencils, derivatives, Laplacians, WENO, flux schemes,
@@ -111,7 +111,7 @@ Sources: `SciLeanExamples/Usage.lean` and the area docstrings.
 
 ## Part IV: Worked examples (all three libraries)
 
-30. **Harmonic oscillator.** Hamilton's equations from `∇ H` (LeanAD) into `ODE.solve` (SciLean), and
+30. **Harmonic oscillator.** Hamilton's equations from `∇ H` (NumLeanAD) into `ODE.solve` (SciLean), and
     energy drift per method (the book's example, redone).
 31. **Fitting a model.** Least squares or Rosenbrock with an AD gradient into `minimize`, compared with a
     finite-difference oracle.
@@ -140,4 +140,4 @@ Translation tables (NumPy → NumLean, SciPy/Julia → SciLean) and the SciLeanD
 - One chapter per commit, and every chapter builds (`lake build`). A missing feature or friction found
   while writing becomes a node in that library's roadmap, with `wantedBy` set to this manual. Workarounds
   stay in the chapter text.
-- Pins move together: one NumLean commit for the workspace, the same one SciLean and LeanAD pin.
+- Pins move together: one NumLean commit for the workspace, the same one SciLean and NumLeanAD pin.

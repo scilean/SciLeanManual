@@ -8,7 +8,7 @@ import SciLeanSlopManual.Differentiation.Limits
 
 open Verso.Genre Manual
 
-#doc (Manual) "Part II: Differentiation (LeanAD)" =>
+#doc (Manual) "Part II: Differentiation (NumLeanAD)" =>
 %%%
 tag := "part-differentiation"
 %%%

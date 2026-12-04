@@ -6,19 +6,24 @@
 `STRUCTURE.md` holds the plan, one paragraph per chapter. Write the chapter you are given and touch no other
 chapter, part file, root file or plan.
 
+## Names
+
+The AD library is **NumLeanAD** (Lake package and modules `NumLeanAD`). Its GitHub repository happens to be
+called `LeanAD`; never call the library LeanAD in the text.
+
 ## Sources
 
 - Read the libraries **at the pinned commits**, in `.lake/packages/NumLean`, `.lake/packages/SciLean` and
-  `.lake/packages/NumLeanAD` (LeanAD). Do not use the checkouts under `~/scilean` or `~/Documents`: they
+  `.lake/packages/NumLeanAD`. Do not use the checkouts under `~/scilean` or `~/Documents`: they
   may be at other commits.
 - Cite only human-facing files. In NumLean that is tier 1, `X.lean`, not `XLemmas.lean` and not
-  `Internal/`. In SciLean that is `Basic`/`Spec`/`<Topic>`/`<Topic>Spec`, not `Internal/`. LeanAD: notation,
+  `Internal/`. In SciLean that is `Basic`/`Spec`/`<Topic>`/`<Topic>Spec`, not `Internal/`. NumLeanAD: notation,
   `autodiff`, `derive_ad_structure`, `data_synth`, rules.
 - Good material:
   - NumLean: `README.md`, `NumLean/README.md`, `NumLean/Algebra/README.md`, `ai/notes/manual_finite_precision.md`,
     and the tier-1 docstrings.
   - SciLean: `SciLean/Basic.lean`, `SciLeanExamples/Usage.lean`, `UsageGeneral.lean`, `Schrodinger*.lean`.
-  - LeanAD: `Tests/NumLeanADNumLeanTests/NotationTest.lean`, `AutodiffTest.lean`, `Vector3Test.lean`,
+  - NumLeanAD: `Tests/NumLeanADNumLeanTests/NotationTest.lean`, `AutodiffTest.lean`, `Vector3Test.lean`,
     `ParticleTest.lean`, `Benchmarks/NumLeanADGradBench/`. Its README is stale; `AGENTS.md` is accurate.
   - Tests in all three show working code.
 - Style model, not text source: `~/scilean/SciLeanDocs/SciLeanManual/NumLean/Quickstart.lean` (Tomáš's own

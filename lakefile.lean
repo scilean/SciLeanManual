@@ -10,7 +10,7 @@ package SciLeanSlopManual where
 require «verso-manual» from git
   "https://github.com/leanprover/reference-manual.git" @ "v4.36.0"
 
--- One NumLean for the whole workspace, the same commit SciLean and LeanAD pin: main 8ce137ad (2026-12-02).
+-- One NumLean for the whole workspace, the same commit SciLean and NumLeanAD pin: main 8ce137ad (2026-12-02).
 require NumLean from git
   "git@github.com:scilean/NumLean.git" @ "8ce137ad7362b2def1214511b5a1c4da899e9496"
 
@@ -18,7 +18,7 @@ require NumLean from git
 require SciLean from git
   "git@github.com:scilean/SciLean.git" @ "e6c2fb00aa75d50efc8fb20c59937b95a22b7ef3"
 
--- LeanAD (Lake package `NumLeanAD`) main (OpenCL retired, NumLean bump, 2026-12-04).
+-- NumLeanAD (GitHub repository `scilean/LeanAD`) main (OpenCL retired, NumLean bump, 2026-12-04).
 require NumLeanAD from git
   "git@github.com:scilean/LeanAD.git" @ "6f83f85d98ccb2db58f5d4e10c8d8131027fb1dd"
 

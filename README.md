@@ -1,6 +1,6 @@
 # SciLeanSlopManual
 
-**A purely AI-generated manual** for NumLean, LeanAD (package `NumLeanAD`) and SciLean, written in Verso.
+**A purely AI-generated manual** for NumLean, NumLeanAD and SciLean, written in Verso.
 No human wrote or reviewed its text; every page of the HTML says so. Every code example is checked by
 Lean when the manual is built.
 
@@ -17,4 +17,4 @@ python3 -m http.server 8000 --directory _out/html-multi
 Mathlib's native code).
 
 The planned chapters are in `STRUCTURE.md`. Pins: one NumLean commit for the workspace, the same one
-SciLean and LeanAD pin (`lakefile.lean`).
+SciLean and NumLeanAD pin (`lakefile.lean`).
