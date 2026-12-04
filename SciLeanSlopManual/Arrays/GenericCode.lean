@@ -209,8 +209,10 @@ program runs at. Lean cannot enforce that today. Until then:
 - Code that only adds, scales, sums, and takes inner products, norms and matrix products does not.
 - A map that must run as a compiled kernel is written in a function at the concrete scalar.
 
-The complex counterpart is `[ComplexTensorKernelOps Ks K]` next to `[ComplexModelOps R K Ks]`, for
-`cmap`, `czipWith`, `cmapSum` and `cmapMax`.
+Complex code needs no second binder. `cmap`, `czipWith`, `cmapSum` and `cmapMax` resolve
+`ComplexTensorKernelOps Ks K` to NumLean's one generic instance, which runs the loops on any
+storage; `[ComplexModelOps R K Ks]` alone is enough. There are no compiled complex map kernels,
+so there is nothing for a binder to carry (see {ref "class-map"}[Class Map]).
 
 # One Function at Float64, Float32 and ℝ
 %%%
