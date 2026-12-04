@@ -31,21 +31,50 @@ tag := "ad-tensors-loops-rules"
 
 These operations on `R^[I]` have derivative rules, in forward and reverse mode:
 
-| Operation | Gradient or pullback |
-|---|---|
-| `x + y`, `x - y`, `-x` | the generic rules of a vector space |
-| `c • x`, with `c` or `x` or both varying | `dy ↦ (x.dot dy, c • dy)` |
-| `Axpy.axpy a x y` | as `a • x + y` |
-| `x.dot y` | `dz ↦ (dz • y, dz • x)` |
-| `A *ᵥ x` (matrix–vector) | `dy ↦ (outer product, dy *ᵥ A)` |
-| `x *ᵥ A` (vector–matrix) | `dy ↦ (A *ᵥ dy, outer product)` |
-| `A *ᵥ B` (matrix–matrix) | products with the transposes |
-| `x[i]` | the one-hot tensor at `i` |
-| `x.set i v` | `dz ↦ (dz.set i 0, dz[i])` |
-| `⊞ i => f i` | one entry's pullback per index |
-| `Tensor.replicate v` | the sum of the entries |
-| `x.reshape s`, `x.reindex h` | the inverse reshape |
-| `x.sumExp`, `x.logSumExp` | `exp` of the entries, `softmax` |
+:::table +header
+*
+  * Operation
+  * Gradient or pullback
+*
+  * `x + y`, `x - y`, `-x`
+  * the generic rules of a vector space
+*
+  * `c • x`, with `c` or `x` or both varying
+  * `dy ↦ (x.dot dy, c • dy)`
+*
+  * `Axpy.axpy a x y`
+  * as `a • x + y`
+*
+  * `x.dot y`
+  * `dz ↦ (dz • y, dz • x)`
+*
+  * `A *ᵥ x` (matrix–vector)
+  * `dy ↦ (outer product, dy *ᵥ A)`
+*
+  * `x *ᵥ A` (vector–matrix)
+  * `dy ↦ (A *ᵥ dy, outer product)`
+*
+  * `A *ᵥ B` (matrix–matrix)
+  * products with the transposes
+*
+  * `x[i]`
+  * the one-hot tensor at `i`
+*
+  * `x.set i v`
+  * `dz ↦ (dz.set i 0, dz[i])`
+*
+  * `⊞ i => f i`
+  * one entry's pullback per index
+*
+  * `Tensor.replicate v`
+  * the sum of the entries
+*
+  * `x.reshape s`, `x.reindex h`
+  * the inverse reshape
+*
+  * `x.sumExp`, `x.logSumExp`
+  * `exp` of the entries, `softmax`
+:::
 
 The scalar operations under `⊞` and around the tensor operations have rules too: `+`, `-`, `*`,
 `/`, `⁻¹`, `^ n`, `ROps.exp`, `ROps.log`, `ROps.sqrt`, `ROps.sin`, `ROps.cos` and `ROps.tanh`.
@@ -156,14 +185,29 @@ could not be normalized: no instance outside the assumptions
 `maxEntry` and `minEntry` are not differentiable where two entries tie. The others are smooth,
 and each has a rewrite into operations that have rules:
 
-| Without a rule | Rewrite |
-|---|---|
-| `x.sum` | `x.dot (Tensor.replicate 1)` |
-| `x.map f` | `⊞ i => f x[i]` |
-| `x.zipWith f y` | `⊞ i => f x[i] y[i]` |
-| `x.mapSum f` | `(⊞ i => f x[i]).dot (Tensor.replicate 1)` |
-| `RNorm.rnorm x` | `ROps.sqrt (x.dot x)`, with a side condition ({ref "ad-tensors-loops-side"}[below]) |
-| `x.softmax` | `let l := x.logSumExp; ⊞ i => ROps.exp (x[i] - l)` |
+:::table +header
+*
+  * Without a rule
+  * Rewrite
+*
+  * `x.sum`
+  * `x.dot (Tensor.replicate 1)`
+*
+  * `x.map f`
+  * `⊞ i => f x[i]`
+*
+  * `x.zipWith f y`
+  * `⊞ i => f x[i] y[i]`
+*
+  * `x.mapSum f`
+  * `(⊞ i => f x[i]).dot (Tensor.replicate 1)`
+*
+  * `RNorm.rnorm x`
+  * `ROps.sqrt (x.dot x)`, with a side condition ({ref "ad-tensors-loops-side"}[below])
+*
+  * `x.softmax`
+  * `let l := x.logSumExp; ⊞ i => ROps.exp (x[i] - l)`
+:::
 
 The `⊞` forms run element by element, with no compiled kernel
 ({ref "performance"}[Performance]).

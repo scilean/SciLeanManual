@@ -17,12 +17,23 @@ composite rules `trapezoid` and `simpson`, the fixed Gauss–Legendre rule `fixe
 adaptive `quad`, which also takes infinite ends. SciLean's `Quad` namespace (module
 `SciLean.Quadrature`) has the same four:
 
-| SciPy | SciLean |
-|---|---|
-| `trapezoid`, `simpson` | `Quad.Rule.composite` with `Quad.Rule.trapezoid`, `Quad.Rule.simpson` |
-| `fixed_quad` | `Quad.Rule.gaussLegendre`, then `apply` or `composite` |
-| `quad` on `[a, b]` | `Quad.integrate` |
-| `quad` with `np.inf` | `Quad.integrateOn` |
+:::table +header
+*
+  * SciPy
+  * SciLean
+*
+  * `trapezoid`, `simpson`
+  * `Quad.Rule.composite` with `Quad.Rule.trapezoid`, `Quad.Rule.simpson`
+*
+  * `fixed_quad`
+  * `Quad.Rule.gaussLegendre`, then `apply` or `composite`
+*
+  * `quad` on `[a, b]`
+  * `Quad.integrate`
+*
+  * `quad` with `np.inf`
+  * `Quad.integrateOn`
+:::
 
 The adaptive integrators return a result with a `status`, as every solver of
 {ref "conventions"}[Conventions] does. The rules return a bare value. Each section ends with the

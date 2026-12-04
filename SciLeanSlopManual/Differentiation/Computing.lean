@@ -29,13 +29,26 @@ namespace ComputingChapter
 tag := "computing-derivatives-forms"
 %%%
 
-| Form | Computes |
-|---|---|
-| `∂! (x := a), f x` | the derivative of `f` at `a` in the direction `1`, by forward mode |
-| `∂! (x := a; da), f x` | the directional derivative `∂f a da`, by forward mode |
-| `∂>! (x := a; da), f x` | the value and the directional derivative, `(f a, ∂f a da)` |
-| `<∂! (x := a), f x` | the value and the pullback, `(f a, fun dy => (∂f a)† dy)` |
-| `∇! (x := a), f x` | the gradient of a scalar function, the pullback at `1` |
+:::table +header
+*
+  * Form
+  * Computes
+*
+  * `∂! (x := a), f x`
+  * the derivative of `f` at `a` in the direction `1`, by forward mode
+*
+  * `∂! (x := a; da), f x`
+  * the directional derivative `∂f a da`, by forward mode
+*
+  * `∂>! (x := a; da), f x`
+  * the value and the directional derivative, `(f a, ∂f a da)`
+*
+  * `<∂! (x := a), f x`
+  * the value and the pullback, `(f a, fun dy => (∂f a)† dy)`
+*
+  * `∇! (x := a), f x`
+  * the gradient of a scalar function, the pullback at `1`
+:::
 
 Each `!` form is the plain form followed by `rewrite_by autodiff`. At ℝ, the plain gradient of
 `x ↦ x²` is a term about `revFDeriv`:

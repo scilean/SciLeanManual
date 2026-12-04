@@ -270,14 +270,29 @@ tag := "generic-code-states"
 A solver state is not always one `R^[n]`. It can be a matrix, a pair of tensors, or a complex
 tensor. Code over a general state `X` takes the operations it uses, one class each:
 
-| Class | Provides |
-|---|---|
-| `[AddGroupOps X]` | `0`, `+`, `-`, unary `-` |
-| `[SMul R X]` | `c • x` |
-| `[Axpy R X]` | `Axpy.axpy a x y = a • x + y`, fused |
-| `[Inner R X]` | `inner R x y` |
-| `[RNorm X R]` | `RNorm.rnorm x`, the Euclidean norm, with values in `R` |
-| `[CopyInto X]` | copying into an existing buffer, for in-place code ({ref "views-copy-into"}[CopyInto]) |
+:::table +header
+*
+  * Class
+  * Provides
+*
+  * `[AddGroupOps X]`
+  * `0`, `+`, `-`, unary `-`
+*
+  * `[SMul R X]`
+  * `c • x`
+*
+  * `[Axpy R X]`
+  * `Axpy.axpy a x y = a • x + y`, fused
+*
+  * `[Inner R X]`
+  * `inner R x y`
+*
+  * `[RNorm X R]`
+  * `RNorm.rnorm x`, the Euclidean norm, with values in `R`
+*
+  * `[CopyInto X]`
+  * copying into an existing buffer, for in-place code ({ref "views-copy-into"}[CopyInto])
+:::
 
 They are operation classes, without laws, so the floats have instances. The laws are separate
 classes (`LawfulAxpy`, `LawfulRNorm`, `LawfulRNormInner`) that hold at `ℝ`;

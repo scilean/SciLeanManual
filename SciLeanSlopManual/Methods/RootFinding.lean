@@ -19,12 +19,28 @@ $$`f(x) = 0 \qquad\text{or}\qquad F(x) = 0.`
 
 SciLean's root finders are in `SciLean.RootFinding`, namespace `SciLean.Roots`:
 
-| You have | Function | Point type |
-|---|---|---|
-| a sign change on an interval | {name}`Roots.findZero` (Brent), {name}`Roots.bisection` | `R` |
-| the value only, no sign change | {name}`Roots.secant` | `R` |
-| the value and the derivative | {name}`Roots.newton` | `R` |
-| a square system and its Jacobian | {name}`Roots.newtonSystem` | `R^[I]` |
+:::table +header
+*
+  * You have
+  * Function
+  * Point type
+*
+  * a sign change on an interval
+  * {name}`Roots.findZero` (Brent), {name}`Roots.bisection`
+  * `R`
+*
+  * the value only, no sign change
+  * {name}`Roots.secant`
+  * `R`
+*
+  * the value and the derivative
+  * {name}`Roots.newton`
+  * `R`
+*
+  * a square system and its Jacobian
+  * {name}`Roots.newtonSystem`
+  * `R^[I]`
+:::
 
 All are generic in the scalar, with `[RealModelOps R Rs]` ({ref "generic-code"}[Generic code]).
 All take a {name}`Roots.Config`, return a {name}`Roots.Result` with a {name}`Roots.Status`, and

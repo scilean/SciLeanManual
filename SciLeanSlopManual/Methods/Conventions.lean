@@ -85,14 +85,36 @@ function:
 (SciLean.Roots.Status.converged, 1.414214, 24, 26)
 ```
 
-| Area | `Status` | Success |
-|---|---|---|
-| Root finding | `converged`, `maxIter`, `noBracket`, `nonFinite`, `singular` | `converged` |
-| Quadrature | `converged`, `maxSubintervals` | `converged` |
-| Optimization | `converged`, `maxIter`, `lineSearchFailed`, `singular` | `converged` |
-| Linear algebra (iterative) | `converged`, `maxIter`, `breakdown` | `converged` |
-| ODE | `success`, `event`, `maxSteps`, `stepTooSmall`, `nonFinite` | `success` |
-| Finite differences | `converged`, `maxLevels`, `stepTooSmall` | `converged` |
+:::table +header
+*
+  * Area
+  * `Status`
+  * Success
+*
+  * Root finding
+  * `converged`, `maxIter`, `noBracket`, `nonFinite`, `singular`
+  * `converged`
+*
+  * Quadrature
+  * `converged`, `maxSubintervals`
+  * `converged`
+*
+  * Optimization
+  * `converged`, `maxIter`, `lineSearchFailed`, `singular`
+  * `converged`
+*
+  * Linear algebra (iterative)
+  * `converged`, `maxIter`, `breakdown`
+  * `converged`
+*
+  * ODE
+  * `success`, `event`, `maxSteps`, `stepTooSmall`, `nonFinite`
+  * `success`
+*
+  * Finite differences
+  * `converged`, `maxLevels`, `stepTooSmall`
+  * `converged`
+:::
 
 Each `Result` has a `Bool` accessor for the success outcome: `converged`, or `succeeded` for ODEs
 and numerical derivatives. Interpolation has no `Status`, since it cannot fail this way. The
@@ -173,15 +195,40 @@ The problem is passed as a plain Lean function, an *oracle*. There is no problem
 registration. A method that needs a derivative takes the value and the derivative from one
 function, so the two can share work:
 
-| Name | Type | Used by |
-|---|---|---|
-| `f` | `R → R` | bracketing root finders, quadrature, `minimize1D` |
-| `fdf` | `R → R × R`, the value and the derivative | `Roots.newton` |
-| `fjac` | `R^[I] → R^[I] × R^[I, I]`, the residual and the Jacobian | `Roots.newtonSystem` |
-| `fg` | `X → R × X`, the value and the gradient | `Optim.minimize`, `Optim.minimizeBFGS` |
-| `fgh` | `R^[I] → R × R^[I] × R^[I, I]`, value, gradient, Hessian | `Optim.minimizeNewton` |
-| `f` | `R → X → X`, the right-hand side `f t x` | `ODE.solve` and the other ODE solvers |
-| `A` | `X → X`, the operator | `LinearAlgebra.cg`, `LinearAlgebra.gmres` |
+:::table +header
+*
+  * Name
+  * Type
+  * Used by
+*
+  * `f`
+  * `R → R`
+  * bracketing root finders, quadrature, `minimize1D`
+*
+  * `fdf`
+  * `R → R × R`, the value and the derivative
+  * `Roots.newton`
+*
+  * `fjac`
+  * `R^[I] → R^[I] × R^[I, I]`, the residual and the Jacobian
+  * `Roots.newtonSystem`
+*
+  * `fg`
+  * `X → R × X`, the value and the gradient
+  * `Optim.minimize`, `Optim.minimizeBFGS`
+*
+  * `fgh`
+  * `R^[I] → R × R^[I] × R^[I, I]`, value, gradient, Hessian
+  * `Optim.minimizeNewton`
+*
+  * `f`
+  * `R → X → X`, the right-hand side `f t x`
+  * `ODE.solve` and the other ODE solvers
+*
+  * `A`
+  * `X → X`, the operator
+  * `LinearAlgebra.cg`, `LinearAlgebra.gmres`
+:::
 
 The signatures show them as ordinary arguments:
 
@@ -372,11 +419,24 @@ they are stated at `R := ℝ`. They cover the algorithm, not rounding or the `Na
 floats. A general state `X` appears at one of three levels of assumptions, and the sections of the
 spec files are named after them:
 
-| Level | Assumes | Used for |
-|---|---|---|
-| `NumLeanOps` | the operation classes only | sizes, end points, agreement of the final-state and in-place forms |
-| `Lawful` | `[AddCommGroup X] [Module ℝ X] [LawfulAxpy ℝ X]`, and `[LawfulRNorm X]` for error bounds | the formulas of an algorithm, error bounds in `rnorm` |
-| `Krylov` | a normed space with `[Inner ℝ X] [AdjointSpace ℝ X]` | Krylov methods and optimization rates, in `norm₂ ℝ` |
+:::table +header
+*
+  * Level
+  * Assumes
+  * Used for
+*
+  * `NumLeanOps`
+  * the operation classes only
+  * sizes, end points, agreement of the final-state and in-place forms
+*
+  * `Lawful`
+  * `[AddCommGroup X] [Module ℝ X] [LawfulAxpy ℝ X]`, and `[LawfulRNorm X]` for error bounds
+  * the formulas of an algorithm, error bounds in `rnorm`
+*
+  * `Krylov`
+  * a normed space with `[Inner ℝ X] [AdjointSpace ℝ X]`
+  * Krylov methods and optimization rates, in `norm₂ ℝ`
+:::
 
 `ℝ^[I]` satisfies every level. The `Lawful…` classes are separate from the operations because
 rounded float norms break the laws ({ref "generic-code-states"}[Operation classes on states]).

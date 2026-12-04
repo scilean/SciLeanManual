@@ -70,6 +70,8 @@ there.
   - `+error` marks a block that must fail; `-show` hides a block.
   - Blocks of one file share one Lean scope, in file order.
   - Use a `namespace` per chapter when defining names, to avoid clashes.
+- **No Markdown pipe tables** (`| a | b |`): Verso renders them as raw text. Use the directive
+  `:::table +header` with `*` rows and `  *` cells (example: `SciLeanSlopManual/Arrays/Scalars.lean`).
 - Inline code: `{lean}`term``, and `{name}`Decl`` for library names (both checked).
 - Cross-references: `{ref "tag"}[text]`. See how `.lake/packages/verso-manual/Manual/` uses them.
   Link only to tags that exist **in committed files** (`git grep 'tag := "…"'`): a chapter's own tag from its stub

@@ -54,11 +54,24 @@ more. The arithmetic is field by field and runs at `Float64`:
 
 The command generates three groups of declarations, all in the namespace `Vec3`:
 
-| Group | Declarations | Over |
-|---|---|---|
-| operations | `instAdd`, `instSub`, `instNeg`, `instZero`, `instSMul`, `instInhabited`, `add_def`, `zero_def`, `smul_def`, `x_zero`, … | `[Add R]`, `[Mul R]`, …: what `Float64` has |
-| analysis | `prodEquiv`, `instNormedAddCommGroup`, `instNormedSpace`, `instInnerProductSpace` | `[RCLike R]` |
-| rules | `x.arg_self.HasRevFDeriv_simple_rule`, … per field and relation; `mk.arg_a0a1a2.HasRevFDeriv_comp_rule`, … | `[RCLike R]` |
+:::table +header
+*
+  * Group
+  * Declarations
+  * Over
+*
+  * operations
+  * `instAdd`, `instSub`, `instNeg`, `instZero`, `instSMul`, `instInhabited`, `add_def`, `zero_def`, `smul_def`, `x_zero`, …
+  * `[Add R]`, `[Mul R]`, …: what `Float64` has
+*
+  * analysis
+  * `prodEquiv`, `instNormedAddCommGroup`, `instNormedSpace`, `instInnerProductSpace`
+  * `[RCLike R]`
+*
+  * rules
+  * `x.arg_self.HasRevFDeriv_simple_rule`, … per field and relation; `mk.arg_a0a1a2.HasRevFDeriv_comp_rule`, …
+  * `[RCLike R]`
+:::
 
 The operations need only the operations of the field types:
 

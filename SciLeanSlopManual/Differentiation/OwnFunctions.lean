@@ -361,15 +361,32 @@ hypothesis in `(assuming := …)` carries information only when it holds everywh
 
 The options of `autodiff` and `@[autodiff]`, in any order after the names:
 
-| Option | Effect |
-|---|---|
-| `(conv := cs)` | the `conv` sequence that turns `revFDeriv R foo` into the program; the default unfolds `foo` and its `@[ad_inline]` helpers, then runs the engine |
-| `(disch := tac)` | a tactic for side conditions, tried after the default discharger |
-| `(assuming := (h : P) …)` | hypotheses of the theorems and rules, never of the programs |
-| `(rules := rev fwd)` | the modes to generate; both by default |
-| `(reducible := true)` | the programs stay unfoldable |
-| `(unsafe := true)` | an unproved side condition becomes `sorry`, with Lean's warning; for exploration |
-| `(subsets := true)` | also the programs in every proper subset of the named arguments, for calls where some are constant |
+:::table +header
+*
+  * Option
+  * Effect
+*
+  * `(conv := cs)`
+  * the `conv` sequence that turns `revFDeriv R foo` into the program; the default unfolds `foo` and its `@[ad_inline]` helpers, then runs the engine
+*
+  * `(disch := tac)`
+  * a tactic for side conditions, tried after the default discharger
+*
+  * `(assuming := (h : P) …)`
+  * hypotheses of the theorems and rules, never of the programs
+*
+  * `(rules := rev fwd)`
+  * the modes to generate; both by default
+*
+  * `(reducible := true)`
+  * the programs stay unfoldable
+*
+  * `(unsafe := true)`
+  * an unproved side condition becomes `sorry`, with Lean's warning; for exploration
+*
+  * `(subsets := true)`
+  * also the programs in every proper subset of the named arguments, for calls where some are constant
+:::
 
 # A Rule Written by Hand
 %%%
