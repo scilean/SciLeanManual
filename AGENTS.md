@@ -82,6 +82,10 @@ there.
 - Read the finished chapters before yours (`SciLeanSlopManual/Arrays/*.lean`) and link to them with `{ref "tag"}`
   instead of re-explaining. Check `GAPS.md` before adding a line, so you do not log the same gap twice.
 
+- NumLeanAD: outside the chapter "Your Own Functions", use the attribute `@[autodiff x]`, never the command
+  `autodiff f in x`: the command creates root-level `_proof_N` names that clash between chapter modules and break
+  the whole-manual build.
+
 ## Building and committing
 
 - Build only your chapter, under the shared lock, with a time limit:
