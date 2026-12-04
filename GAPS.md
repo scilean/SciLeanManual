@@ -17,3 +17,8 @@ libraries' roadmaps.
 - [NumLean] No prefix sum (`cumsum`/scan) on tensors. Hit in Loops. Workaround: a `for_all_fast` loop with a running sum and `y[i] := s`.
 - [NumLeanAD] A `for_all_fast` loop with three or more mutable variables is not differentiated (`no rule for ForAllIn'.forAllIn'`; only the two-variable `MProd` state is brought to `forAllInAcc`). Hit in Loops. Workaround: pack the extra variables into one product-typed variable (`let mut pq : R × R`).
 - [NumLeanAD] A `for_all` loop (`Fold.fold`) has no derivative rule (`no rule for NumLean.Fold.fold`), though it is lawful. Hit in Loops. Workaround: write the loop as `for_all_fast`.
+- [NumLean] A slice `x[lo:hi]&` at a symbolic dimension without `lo ≤ hi` and `hi ≤ n` in the context fails with "`simp` made no progress", not with the missing bound. Hit in Updates and Views. Workaround: add the hypotheses `lo ≤ hi`, `hi ≤ n` (for `x[1:-1]&`: `2 ≤ n`).
+- [NumLean] `A[i, j] := v` in `do` does not parse as an update ("Invalid pattern"); only the pair form `A[(i, j)] := v` works, although `A[i, j]` reads. Hit in Updates and Views. Workaround: `A[(i, j)] := v`.
+- [NumLean] No compound update `x[i] += v` (also `-=`, `*=`) in `do`. Hit in Updates and Views. Workaround: `x[i] := x[i] + v`.
+- [NumLean] The coercion `InjectiveView → View` does not fire for arguments: `View.dot s t`, `InjectiveView.set dst u` (tensor `u`) and `s *ᵥ y` (no `VMul` instance for `InjectiveView`) fail on a slice `s = A[…]&`. Hit in Updates and Views. Workaround: `.toView` on slices, `u.asView` on tensors.
+- [NumLean] `#check A[1, :]&` prints the expanded `A.mkView (…).toInjective ⋯` term; the slice notation has no delaborator. Hit in Updates and Views. Workaround: none.
