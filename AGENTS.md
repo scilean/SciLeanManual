@@ -45,7 +45,8 @@ called `LeanAD`; never call the library LeanAD in the text.
   - whole-tensor operations and kernels, not flat element loops, where the library offers them
   - readable statements: let-named constants, norms rather than index sums
 - Length:
-  - about 150–400 lines of Verso source per chapter
+  - about 150–400 lines of Verso source per chapter, not counting checked output blocks (with them, Part I
+    chapters came out at 490–630 lines; do not go far beyond that)
   - brief chapters (the kernel language, limits) about 60–150 lines
   - appendices as long as the tables need
 
@@ -72,6 +73,10 @@ there.
 - Inline code: `{lean}`term``, and `{name}`Decl`` for library names (both checked).
 - Cross-references: `{ref "tag"}[text]`. See how `.lake/packages/verso-manual/Manual/` uses them.
 - `lake build` evaluates with NumLean's native code loaded.
+- Quick checks of a scratch file: `flock .lake/manual-build.lock timeout 600 lake lean <file>` (loads NumLean's
+  native code; plain `lake env lean` cannot `#eval` tensors). Keep scratch files in your scratchpad, not the repo.
+- Read the finished chapters before yours (`SciLeanSlopManual/Arrays/*.lean`) and link to them with `{ref "tag"}`
+  instead of re-explaining. Check `GAPS.md` before adding a line, so you do not log the same gap twice.
 
 ## Building and committing
 
