@@ -82,7 +82,7 @@ norms and inner products, generic `R`, and statements at ℝ.
 21. **Limits.** Unsupported constructs (`match`, non-vector `let`s, the 4-argument limit), the error
     messages, and kernel-check cost. Monadic, vectorized, tape and kernel AD are listed as experimental.
 
-## Part III: Numerical methods (SciLean), in SciPy tutorial order
+## Part III: Numerical methods (SciLean)
 
 22. **Conventions.** `Config`/`Status`/`Result` and checking `status` before using a result. Oracles are
     plain closures (`fdf`, `fg`, `fjac`). State classes (`Axpy`, `Inner`, `RNorm`), and why `rnorm`
@@ -101,7 +101,7 @@ norms and inner products, generic `R`, and statements at ℝ.
     SSP-RK.
 
 Each chapter follows the same pattern:
-- the problem as in SciPy
+- the problem, stated mathematically (no SciPy comparisons; Tomáš 2026-12-04)
 - the call
 - the result and status
 - what the `TopicSpec` theorem guarantees, shown with `#check`

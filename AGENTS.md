@@ -38,6 +38,9 @@ called `LeanAD`; never call the library LeanAD in the text.
 - Show errors with the real compiler output (`+error`). Hide setup blocks (`-show`).
 - When a feature is missing, say so plainly and give the user-level workaround as code.
 - State a spec first, in textbook form at ℝ. The program and its Float behaviour come after.
+- **Do not compare with SciPy, NumPy or other libraries** (Tomáš, 2026-12-04: "the text mentions SciPy too much").
+  State the problem mathematically and describe the library on its own terms: no "as in SciPy", no SciPy columns in
+  tables, no `np.`/`scipy.` names. Only the Introduction may name them, once.
 - The reader knows Lean and numerics. Explain the library, not Lean basics or textbook numerics.
 - Lean style:
   - named binders before `:`; shared binders in `variable`
