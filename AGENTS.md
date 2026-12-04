@@ -72,6 +72,8 @@ there.
   - Use a `namespace` per chapter when defining names, to avoid clashes.
 - Inline code: `{lean}`term``, and `{name}`Decl`` for library names (both checked).
 - Cross-references: `{ref "tag"}[text]`. See how `.lake/packages/verso-manual/Manual/` uses them.
+  Link only to tags that exist **in committed files** (`git grep 'tag := "…"'`): a chapter's own tag from its stub
+  always exists; section tags of a chapter that is still being written do not, and break the site build.
 - `lake build` evaluates with NumLean's native code loaded.
 - Quick checks of a scratch file: `flock .lake/manual-build.lock timeout 600 lake lean <file>` (loads NumLean's
   native code; plain `lake env lean` cannot `#eval` tensors). Keep scratch files in your scratchpad, not the repo.
