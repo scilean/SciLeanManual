@@ -151,15 +151,15 @@ tag := "ad-limits-opaque"
 %%%
 
 The engine does not unfold a user's `def`. A call to one stops it with `no rule for @f`
-({ref "computing-derivatives-unknown"}[Functions the engine does not know]), and `autodiff f in x`
-generates the rule ({ref "own-functions"}[Your own functions]).
+({ref "computing-derivatives-unknown"}[Functions the engine does not know]). The attribute
+`@[autodiff x]`, or the command `autodiff f in x`, generates the rule
+({ref "own-functions"}[Your own functions]). The examples below use the attribute.
 
 `autodiff` takes one to four named arguments:
 
 ```lean +error (name := fiveArgs)
+@[autodiff a b c d e]
 def prod5 (a b c d e : R) : R := a * b * c * d * e
-
-autodiff prod5 in a b c d e
 ```
 ```leanOutput fiveArgs
 autodiff: 5 named arguments; one to 4 are supported (the arity lemmas of `Autodiff/Lemmas.lean`); group further arguments in a pair
@@ -168,23 +168,20 @@ autodiff: 5 named arguments; one to 4 are supported (the arity lemmas of `Autodi
 With two of them grouped in a pair, the function is accepted:
 
 ```lean
+@[autodiff ab c d e]
 def prod5' (ab : R × R) (c d e : R) : R :=
   ab.1 * ab.2 * c * d * e
-
-autodiff prod5' in ab c d e
 ```
 
 A primitive applied directly to the result of a primitive fails inside `autodiff`, here `sq (sq x)`:
 
 ```lean
+@[autodiff x]
 def sq (x : R) : R := x * x
-
-autodiff sq in x
 ```
 ```lean +error (name := nested)
+@[autodiff x]
 def quart (x : R) : R := sq (sq x)
-
-autodiff quart in x
 ```
 ```leanOutput nested
 failed to transform
@@ -195,9 +192,8 @@ failed to transform
 Naming the inner call with a `let` avoids it:
 
 ```lean
+@[autodiff x]
 def quart' (x : R) : R := let y := sq x; sq y
-
-autodiff quart' in x
 ```
 
 # Tensor Operations Without Rules
