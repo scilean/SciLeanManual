@@ -16,8 +16,8 @@ differentiates or integrates it. The functions live in the namespace `SciLean.In
 with `SciLean`. This chapter covers the one-dimensional methods (nearest, linear, cubic spline,
 polynomial), Chebyshev nodes, and rectangular grids in two dimensions.
 
-SciPy's `PchipInterpolator`, `Akima1DInterpolator`, smoothing splines (`splrep`), scattered data
-(`griddata`), radial basis functions and grids in more than two dimensions have no counterpart.
+Monotone (PCHIP) and Akima interpolation, smoothing splines, scattered data, radial basis
+functions and grids in more than two dimensions are missing.
 
 Interpolation differs from the other chapters of this part in one respect: building an interpolant
 cannot fail, so there is no `Config`, `Status` or `Result` ({ref "conventions"}[Conventions]). An
@@ -32,7 +32,7 @@ namespace InterpolationChapter
 tag := "interpolation-linear"
 %%%
 
-The SciPy problem is `interp1d(x, y)` or `np.interp`: connect the points `(0, 0)`, `(1, 2)`,
+Linear interpolation connects the points `(0, 0)`, `(1, 2)`,
 `(3, 3)` by straight lines. The call is {name}`Interp.interp1D` with a {name}`Interp.Method`:
 
 ```lean
@@ -49,8 +49,7 @@ The interpolant has a value, a derivative and an integral. The integral is exact
 (2.500000, 0.500000, 6.000000)
 ```
 
-Outside the nodes the first or the last line continues. `np.interp` clamps to the end values
-instead:
+Outside the nodes the first or the last line continues:
 
 ```lean (name := linExtra)
 #eval (lin.eval (-1.0), lin.eval 4.0)
@@ -69,8 +68,7 @@ node it is the slope to the left:
 (2.000000, 0.500000, 0.500000)
 ```
 
-`nearest` gives the value of the nearest node, the left one on a tie, as
-`interp1d(kind='nearest')`:
+`nearest` gives the value of the nearest node, the left one on a tie:
 
 ```lean (name := nearest)
 #eval
@@ -191,10 +189,10 @@ def samples11 (f : Float → Float) (b : Float) :
 tag := "interpolation-spline"
 %%%
 
-The SciPy problem is `CubicSpline(x, y, bc_type=…)`. The method is `.cubicSpline bc`, with a
+The method is `.cubicSpline bc`, with a
 {name}`Interp.BoundaryCondition` `bc`:
 
-- `notAKnot`, the default, as in SciPy: the first two pieces are one cubic, and so are the last
+- `notAKnot`, the default: the first two pieces are one cubic, and so are the last
   two.
 - `natural`: the second derivative is zero at both ends.
 - `clamped d0 dn`: the first derivatives at both ends are given.
@@ -332,8 +330,8 @@ No error bound is stated for `natural`, `notAKnot` or `periodic`.
 tag := "interpolation-chebyshev"
 %%%
 
-The SciPy problem is `BarycentricInterpolator` at Chebyshev points: one polynomial through samples
-of a function that can be sampled anywhere. {name}`Interp.chebyshevNodes` gives the nodes of the
+Chebyshev interpolation puts one polynomial through samples of a function that can be sampled
+anywhere. {name}`Interp.chebyshevNodes` gives the nodes of the
 first kind on $`[a, b]`, increasing, and `.lagrange` the polynomial of degree less than `n` through
 them, by the barycentric formula:
 
@@ -446,8 +444,7 @@ For `exp` on $`[0, 1]` with `n = 5`, $`M = e`. The measured error and the bound:
 tag := "interpolation-2d"
 %%%
 
-The SciPy problem is `RegularGridInterpolator((x, y), values)` on a rectangular grid. The call is a
-structure literal of {name}`Interp.Interp2D`, then {name}`Interp.Interp2D.eval`. `values[i, j]`
+On a rectangular grid, the call is a structure literal of {name}`Interp.Interp2D`, then {name}`Interp.Interp2D.eval`. `values[i, j]`
 belongs to the point `(xs[i], ys[j])`. The method is applied in each direction, so `linear` gives
 the bilinear interpolant, which reproduces $`xy`:
 

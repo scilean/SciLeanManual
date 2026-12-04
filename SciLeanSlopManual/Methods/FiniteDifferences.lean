@@ -12,9 +12,7 @@ open NumLean SciLean
 tag := "finite-differences"
 %%%
 
-SciPy spreads this area over several places: `scipy.differentiate` for derivatives of functions,
-`numpy.gradient` and `scipy.ndimage.laplace` for grid data, `scipy.sparse.diags` for the matrix of
-a Laplacian. It has no tools for conservation laws. SciLean has one namespace, `SciLean.FinDiff`,
+SciLean collects finite differences and conservation laws in one namespace, `SciLean.FinDiff`,
 imported with `SciLean.FiniteDifferences`:
 
 :::table +header

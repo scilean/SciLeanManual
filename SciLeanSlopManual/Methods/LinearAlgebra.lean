@@ -12,7 +12,7 @@ open NumLean SciLean
 tag := "linear-algebra"
 %%%
 
-The problems are those of SciPy's `scipy.linalg` and `scipy.sparse.linalg`: solve $`A x = b`,
+The problems are to solve $`A x = b`,
 minimize $`\|A x - b\|`, and find eigenvalues and singular values. SciLean's functions are in the
 namespace `SciLean.LinearAlgebra`, imported with `SciLean.LinearAlgebra`:
 
@@ -20,35 +20,27 @@ namespace `SciLean.LinearAlgebra`, imported with `SciLean.LinearAlgebra`:
 *
   * Problem
   * SciLean
-  * SciPy
 *
   * general square system
   * {name}`LinearAlgebra.LU.factor`, {name}`LinearAlgebra.LU.solve`
-  * `lu_factor`, `lu_solve`
 *
   * symmetric positive definite system
   * {name}`LinearAlgebra.Cholesky.factor`, {name}`LinearAlgebra.Cholesky.solve`
-  * `cho_factor`, `cho_solve`
 *
   * triangular or tridiagonal system
   * {name}`LinearAlgebra.solveUpperTriangular`, {name}`LinearAlgebra.solveTridiagonal`
-  * `solve_triangular`, `solve_banded`
 *
   * least squares
   * {name}`LinearAlgebra.lstsq`, {name}`LinearAlgebra.lstsqMinNorm`
-  * `lstsq`
 *
   * eigenvalues, singular values
   * {name}`LinearAlgebra.schur`, {name}`LinearAlgebra.svd`
-  * `eigvals`, `schur`, `svd`
 *
   * eigenvalues of a large operator
   * {name}`LinearAlgebra.lanczos`, {name}`LinearAlgebra.arnoldi`
-  * `eigsh`, `eigs`
 *
   * large sparse or matrix-free system
   * {name}`LinearAlgebra.cg`, {name}`LinearAlgebra.gmres`
-  * `sparse.linalg.cg`, `gmres`
 :::
 
 A matrix is `R^[I, J]`, a vector `R^[I]`, over any index types. The factorizations are plain loops
@@ -246,8 +238,8 @@ SciLean.LinearAlgebra.lstsq_isMin {I : Type} {nI : ℕ} [IndexType I nI] {J : Ty
 tag := "linear-algebra-min-norm"
 %%%
 
-When the columns are dependent, the minimizer is not unique. NumPy's `lstsq` returns the one of
-least norm, computed from the SVD; that is {name}`LinearAlgebra.lstsqMinNorm`. Its third argument
+When the columns are dependent, the minimizer is not unique. {name}`LinearAlgebra.lstsqMinNorm` returns
+the one of least norm, computed from the SVD. Its third argument
 `rcond` is the relative cutoff for singular values, and `0` keeps every one above rounding. The
 second column below is twice the first, and $`b` is the first column, so every $`x` with
 $`x_0 + 2 x_1 = 1` fits exactly. The shortest one is $`(0.2, 0.4)`:
@@ -462,8 +454,7 @@ tag := "linear-algebra-iterative"
 tag := "linear-algebra-cg"
 %%%
 
-SciPy's `cg(A, b)` takes a sparse matrix or a `LinearOperator`. {name}`LinearAlgebra.cg` takes a
-function. $`-u'' = 1` on 20 points with zero boundary values has the solution
+{name}`LinearAlgebra.cg` takes the operator as a function. $`-u'' = 1` on 20 points with zero boundary values has the solution
 $`x_i = (i + 1)(20 - i) / 2`:
 
 ```lean
@@ -483,7 +474,7 @@ The fields are those of {ref "conventions-results"}[Options and outcomes]; `matv
 initial and the final residual too. The right-hand side is symmetric, so the Krylov space has
 dimension 10 and CG ends after 10 steps. {name}`LinearAlgebra.KrylovConfig` has no default
 `maxIter`, since a general state has no dimension; `KrylovConfig.ofDim n` sets `10 * n`. The default
-`rtol` is SciPy's `1e-5`.
+`rtol` is `1e-5`.
 
 The scalar `K` is named at the call because the state type does not fix it. For a complex state it
 chooses between the real and the complex inner product

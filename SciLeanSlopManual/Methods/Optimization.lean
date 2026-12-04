@@ -12,7 +12,7 @@ open NumLean NumLeanAD SciLean
 tag := "optimization"
 %%%
 
-The problem is that of SciPy's `minimize` and `minimize_scalar`: given $`f : ℝ^n → ℝ`, find a
+The problem is: given $`f : ℝ^n → ℝ`, find a
 local minimizer
 
 $$`x^* = \operatorname{arg\,min}_x f(x),`
@@ -64,11 +64,11 @@ namespace OptimizationChapter
 tag := "optimization-rosenbrock"
 %%%
 
-SciPy's tutorial minimizes the Rosenbrock function in five variables,
+The test problem is the Rosenbrock function in five variables,
 
 $$`f(x) = \sum_{i=0}^{n-2} 100\,(x_{i+1} - x_i^2)^2 + (1 - x_i)^2,`
 
-from $`x_0 = (1.3, 0.7, 0.8, 1.9, 1.2)`, with `method='BFGS'` and the gradient `jac=rosen_der`.
+from $`x_0 = (1.3, 0.7, 0.8, 1.9, 1.2)`.
 The minimizer is $`(1, …, 1)`, where $`f = 0`.
 
 The objective is generic in `R` and in the size. NumLeanAD has no rule for `sum` or `mapSum`, so
@@ -350,7 +350,7 @@ tag := "optimization-methods"
   * Meaning
 *
   * `.lbfgs (memory := 10) (ls := .strongWolfe)`
-  * limited-memory BFGS, the default; SciPy's `L-BFGS-B` without bounds
+  * limited-memory BFGS, the default
 *
   * `.gradientDescent (ls := .backtracking)`
   * steepest descent
@@ -394,7 +394,7 @@ the minimum, with `f ≈ 3.95`. With memory `0`, L-BFGS is steepest descent too:
 ```
 
 {name}`Optim.minimizeBFGS` keeps the dense inverse Hessian, `O(n²)` memory, and needs a point of
-type `R^[I]`. It is SciPy's `method='BFGS'`:
+type `R^[I]`:
 
 ```lean (name := bfgsEval)
 #eval
@@ -460,8 +460,7 @@ tag := "optimization-newton"
 %%%
 
 {name}`Optim.minimizeNewton` takes the Hessian as well, `fgh x = (f x, ∇f x, ∇²f x)`, and solves
-$`∇^2 f(x)\, d = -∇f(x)` by LU at every step. It plays the part of SciPy's `Newton-CG` with
-`hess`, with a dense direct solve in place of conjugate gradients.
+$`∇^2 f(x)\, d = -∇f(x)` by LU at every step.
 
 NumLeanAD has no second derivatives. The Hessian is the derivative of the gradient program, and
 differentiating that program fails, because the generated `rosen.revDerivUpdate` has no rule of
@@ -557,7 +556,7 @@ apart than `ftol`, both absolute. The defaults are `xtol = ftol = 1e-4`:
 (SciLean.Optim.Status.converged, 296, 478, 0.000076)
 ```
 
-The point is within `8 · 10⁻⁵` of the minimizer. SciPy's tutorial asks for `xatol=1e-8`. The
+The point is within `8 · 10⁻⁵` of the minimizer. The
 tolerances are fields of the `cfg` argument:
 
 ```lean (name := nmTight)
@@ -595,9 +594,8 @@ Set `xtol`, `ftol` and `maxIter` together. Nothing is proved about Nelder–Mead
 tag := "optimization-1d"
 %%%
 
-SciPy's `minimize_scalar` example is $`f(x) = (x - 2)\, x\, (x + 2)^2`, with a local minimum at
-$`z = (1 + \sqrt{17})/4 ≈ 1.2808`. {name}`Optim.minimize1D` is Brent's method on an interval, as
-`minimize_scalar(method='bounded')`:
+The test function is $`f(x) = (x - 2)\, x\, (x + 2)^2`, with a local minimum at
+$`z = (1 + \sqrt{17})/4 ≈ 1.2808`. {name}`Optim.minimize1D` is Brent's method on an interval:
 
 ```lean
 def quartic (x : Float64) : Float64 :=
@@ -693,8 +691,7 @@ On `[-3, 3]` the quartic is not unimodal, and neither theorem applies.
 tag := "optimization-missing"
 %%%
 
-There are no constraints or bounds (SciPy's `L-BFGS-B` bounds, `SLSQP`, `trust-constr`), no
-least-squares solver (`least_squares`, Levenberg–Marquardt), no trust-region method, no
+There are no constraints or bounds, no least-squares solver (Levenberg–Marquardt), no trust-region method, no
 Newton–CG with Hessian-vector products, and no global or stochastic method. A nonlinear
 least-squares problem is minimized as $`\tfrac12 \|r(x)\|^2` with {name}`Optim.minimize`.
 {name}`Optim.minimizeNewton` forms and factors a dense Hessian at every step, at $`O(n^3)`.

@@ -12,7 +12,7 @@ open NumLean NumLeanAD SciLean
 tag := "root-finding"
 %%%
 
-The problem is that of SciPy's `root_scalar` and `root`: given $`f : ℝ → ℝ`, or
+The problem is: given $`f : ℝ → ℝ`, or
 $`F : ℝ^n → ℝ^n`, find $`x` with
 
 $$`f(x) = 0 \qquad\text{or}\qquad F(x) = 0.`
@@ -57,7 +57,7 @@ namespace RootFindingChapter
 tag := "root-finding-bracketing"
 %%%
 
-SciPy's first example is $`\cos x = x` on $`[0, 1]`, where $`f(x) = \cos x - x` changes sign.
+The first example is $`\cos x = x` on $`[0, 1]`, where $`f(x) = \cos x - x` changes sign.
 {name}`Roots.findZero` is Brent's method and the default choice:
 
 ```lean
@@ -170,7 +170,7 @@ the run is stopped there by the iteration limit:
 
 The other 18 steps are halvings. Interpolation approaches the root from one side, so the other end
 of the bracket stays about `2e-7` away, and the stopping test measures the bracket. SciLean's Brent
-has no minimum step: the original Brent–Dekker method, and SciPy's `brentq`, step at least the
+has no minimum step: the original Brent–Dekker method steps at least the
 tolerance past the point, which closes the bracket in one or two steps. Here the safeguard falls
 back to bisection, which halves `2e-7` down to the tolerance `1.4e-12`. A looser tolerance ends
 before the halvings start:
@@ -238,8 +238,7 @@ anomaly $`M`:
 
 $$`E - e \sin E = M.`
 
-The secant method needs two starting points and no derivative; it is SciPy's `newton` without
-`fprime`. At $`e = 0.5` and $`M = 1`:
+The secant method needs two starting points and no derivative. At $`e = 0.5` and $`M = 1`:
 
 ```lean
 def kepler (e M E : Float64) : Float64 :=
@@ -451,7 +450,6 @@ $$`F(x) = \begin{pmatrix} \|x\|^2 - 1 \\ x_0 - x_1 \end{pmatrix} = 0.`
 
 {name}`Roots.newtonSystem` is damped Newton. Its oracle returns the residual and the dense Jacobian
 together, `fjac x = (F x, J x)`, where row `i` of `J x` is the gradient of the component `F_i`.
-SciPy's `root` with `jac=True` takes the same pair.
 
 ## The Jacobian from NumLeanAD
 %%%
@@ -542,7 +540,7 @@ tag := "root-finding-systems-missing"
 %%%
 
 {name}`Roots.newtonSystem` is the only method for systems. There is no Broyden or other
-quasi-Newton method, no trust-region method (SciPy's default `hybr`), and no Newton–Krylov method
+quasi-Newton method, no trust-region method, and no Newton–Krylov method
 for large sparse systems: every step forms and factors a dense Jacobian, at $`O(n^3)`. Without a
 Jacobian, the finite-difference Jacobian above is the workaround. The point type is `R^[I]`, so a
 product or complex state has to be packed into one tensor.

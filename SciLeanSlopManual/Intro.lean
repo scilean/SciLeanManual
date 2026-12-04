@@ -245,8 +245,8 @@ composite quadrature rules; the other solvers have theorems at ℝ only
 
 *Tested.* What happens at `Float64` beyond the proved bounds is tested: statuses, `NaN`s, the
 accuracy of a run, the speed. NumLean's tests run its compiled kernels against the interpreter of
-their semantics, bit for bit. SciLean's tests compare its results with reference values, most of
-them from SciPy. NumLeanAD's tests check its derivatives, and its GradBench tests check the
+their semantics, bit for bit. SciLean's tests compare its results with reference values.
+NumLeanAD's tests check its derivatives, and its GradBench tests check the
 gradients against the reference outputs of that benchmark suite. In this manual, every `#eval`
 output is checked at each build.
 
@@ -305,7 +305,7 @@ tag := "intro-map"
 {ref "own-functions"}[Your own functions], {ref "ad-structures"}[Structures],
 {ref "ad-tensors-loops"}[Tensors, loops and side conditions] and {ref "ad-limits"}[Limits].
 
-*{ref "part-methods"}[Part III: Numerical methods]* covers SciLean in the order of SciPy's tutorial.
+*{ref "part-methods"}[Part III: Numerical methods]* covers SciLean.
 {ref "conventions"}[Conventions] explains results, oracles, states and how to read the theorems.
 Each area chapter then states the problem, makes the call, checks the status, reads the theorem,
 and shows what does not carry over to `Float64`: {ref "root-finding"}[Root finding],

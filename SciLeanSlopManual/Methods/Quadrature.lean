@@ -12,26 +12,24 @@ tag := "quadrature"
 %%%
 
 The task is a definite integral `∫ x in a..b, f x` of a function `f : ℝ → Y`, where `Y` is `ℝ`, a
-vector, or any real vector space. SciPy's `scipy.integrate` offers four tools for it: the
-composite rules `trapezoid` and `simpson`, the fixed Gauss–Legendre rule `fixed_quad`, and the
-adaptive `quad`, which also takes infinite ends. SciLean's `Quad` namespace (module
-`SciLean.Quadrature`) has the same four:
+vector, or any real vector space. SciLean's `Quad` namespace (module `SciLean.Quadrature`) has
+four tools for it:
 
 :::table +header
 *
-  * SciPy
+  * Task
   * SciLean
 *
-  * `trapezoid`, `simpson`
+  * composite trapezoid and Simpson rules
   * `Quad.Rule.composite` with `Quad.Rule.trapezoid`, `Quad.Rule.simpson`
 *
-  * `fixed_quad`
+  * fixed Gauss–Legendre rule
   * `Quad.Rule.gaussLegendre`, then `apply` or `composite`
 *
-  * `quad` on `[a, b]`
+  * adaptive integration on `[a, b]`
   * `Quad.integrate`
 *
-  * `quad` with `np.inf`
+  * adaptive integration with infinite ends
   * `Quad.integrateOn`
 :::
 
@@ -72,8 +70,7 @@ returns `∫₀¹ x³ = 1/4`:
 0.250000
 ```
 
-{name}`Quad.Rule.composite` applies the rule on `m` equal subintervals and adds the results. This
-is SciPy's `trapezoid` and `simpson` on a uniform grid. With `∫₀^π sin x = 2` and `m = 100`:
+{name}`Quad.Rule.composite` applies the rule on `m` equal subintervals and adds the results. With `∫₀^π sin x = 2` and `m = 100`:
 
 ```lean
 def piF : Float64 := ROps.pi
@@ -298,7 +295,7 @@ constant `(n!)⁴ / ((2n + 1) ((2n)!)³)` ({name}`Quad.Rule.gaussLegendre_compos
 tag := "quadrature-adaptive"
 %%%
 
-{name}`Quad.integrate` is SciPy's `quad`: adaptive Gauss–Kronrod with the G7K15 pair of QUADPACK.
+{name}`Quad.integrate` is adaptive Gauss–Kronrod with the G7K15 pair.
 It bisects the subinterval with the largest error estimate until the total estimate passes the
 tolerance. Its signature has the scalar binder of {ref "generic-code"}[Generic Code] and a value
 type `Y` with addition, scaling and a size `rnorm`:
@@ -533,8 +530,8 @@ infinite value as converged, because `∞ ≤ rtol · ∞`. `1/(1 + x)` and the 
 [(inf, true), (NaN, false), (NaN, false)]
 ```
 
-Check that the value is finite before using it. SciPy's `quad` has a `weight='sin'` mode for
-oscillatory tails. SciLean has no oscillatory weights.
+Check that the value is finite before using it. SciLean has no oscillatory weights for such
+tails.
 
 ## What Is Proved
 %%%
@@ -570,7 +567,7 @@ The half-lines have no such theorem.
 tag := "quadrature-2d"
 %%%
 
-SciLean has no `dblquad`. A tensor-product rule is a few lines: map the nodes and weights onto
+SciLean has no double-integral routine. A tensor-product rule is a few lines: map the nodes and weights onto
 `[0, 1]` and sum `wᵢ wⱼ f(xᵢ, xⱼ)` over a multi-index tensor. With
 `∫₀¹∫₀¹ e^{x+y} = (e - 1)² = 2.952492`:
 

@@ -11,7 +11,7 @@ open NumLean SciLean
 tag := "ode"
 %%%
 
-The problem is that of SciPy's `solve_ivp`: given $`f : ℝ × X → X` and $`x_0 ∈ X`, find
+The problem is: given $`f : ℝ × X → X` and $`x_0 ∈ X`, find
 $`x : [t_0, t_1] → X` with
 
 $$`x'(t) = f(t, x(t)), \qquad x(t_0) = x_0.`
@@ -51,8 +51,7 @@ solver returns an {name}`ODE.Result` with an {name}`ODE.Status`, and never panic
 ({ref "conventions-results"}[Options and outcomes]). The state `X` is any type with
 `[AddGroupOps X] [SMul R X] [Axpy R X]` ({ref "conventions-states"}[States]).
 
-There are no implicit methods. SciPy's `Radau`, `BDF` and `LSODA` have no counterpart, so a stiff
-problem runs only with very small steps ({ref "ode-float"}[below]), and differential-algebraic
+There are no implicit methods (Radau, BDF), so a stiff problem runs only with very small steps ({ref "ode-float"}[below]), and differential-algebraic
 equations are not covered.
 
 ```lean -show
@@ -103,7 +102,7 @@ def oscDefault : ODE.Result Float64 (Float64^[2]) :=
 (SciLean.ODE.Status.success, 10.000000, 14, 86)
 ```
 
-The method is Dormand–Prince 5(4), SciPy's `RK45`. `steps` counts the accepted steps, `evals`
+The method is Dormand–Prince 5(4). `steps` counts the accepted steps, `evals`
 the calls of `osc`, rejected steps included. The arrays `ts` and `xs` hold every accepted point,
 `steps + 1` of them:
 
@@ -123,7 +122,7 @@ tenfold per step until the error test bites.
 tag := "ode-solve-defaults"
 %%%
 
-The defaults of {name}`ODE.Config` are those of `solve_ivp`, `rtol = 1e-3` and `atol = 1e-6`:
+The defaults of {name}`ODE.Config` are `rtol = 1e-3` and `atol = 1e-6`:
 
 ```lean (name := odeConfig)
 #print ODE.Config
@@ -369,8 +368,8 @@ matrix `a`, the weights `b`, the nodes `c` and the optional embedded weights `bH
 ([0.000000,0.500000,0.500000,1.000000], [0.166667,0.333333,0.333333,0.166667])
 ```
 
-A tableau of your own runs with `.custom tableau order`. The Bogacki–Shampine 3(2) pair, SciPy's
-`RK23`, has an embedded solution of order 2:
+A tableau of your own runs with `.custom tableau order`. The Bogacki–Shampine 3(2) pair has an
+embedded solution of order 2:
 
 ```lean
 def bs3 : ODE.Tableau Float64 4 :=
@@ -404,7 +403,7 @@ control:
 
 The order is the caller's claim. The step controller and step doubling use it, and nothing checks
 it against the tableau. The last stage of `bs3` is the first stage of the next step, but a custom
-method does not reuse it, so a step costs four calls where SciPy's `RK23` makes three.
+method does not reuse it, so a step costs four calls instead of three.
 
 ## What Is Proved
 %%%
@@ -471,8 +470,7 @@ tag := "ode-dense"
 %%%
 
 {name}`ODE.Result.eval` evaluates the solution between the accepted points, by cubic Hermite
-interpolation of the stored states and derivatives. It adds no calls of `f`. SciPy's equivalent is
-`dense_output=True`:
+interpolation of the stored states and derivatives. It adds no calls of `f`:
 
 ```lean (name := denseEval)
 #eval
@@ -548,8 +546,7 @@ SciLean.ODE.solve_eval_error_le {X : Type} [NormedAddCommGroup X] [NormedSpace �
 tag := "ode-events"
 %%%
 
-{name}`ODE.solveUntil` stops where an event function `g t x` changes sign, as `solve_ivp` with a
-terminal event. The oscillator's first component first vanishes at $`t = π/2`:
+{name}`ODE.solveUntil` stops where an event function `g t x` changes sign. The oscillator's first component first vanishes at $`t = π/2`:
 
 ```lean (name := eventDefault)
 #eval
@@ -580,7 +577,7 @@ the precision of the floats:
 `g` is evaluated only at the ends of the accepted steps. Two sign changes within one step, or a
 zero that touches without crossing, are missed; limit the step with `maxStep` when crossings can be
 close together. There is no direction argument and no non-terminal event: the run stops at the
-first crossing, and SciPy's `direction` and `t_events` have no counterpart. The next event needs a
+first crossing. The next event needs a
 new run, started a little past the located time, since `g` is only close to zero there.
 
 Nothing about events is proved. `Spec.lean` states only that {name}`ODE.solveUntilFinal` agrees
@@ -690,11 +687,11 @@ tag := "ode-states-norm"
 The adaptive solvers accept a step when a scaled norm of its error estimate is at most `1`. The
 norm is the trailing argument `errNorm`, an {name}`ODE.ErrorNorm`. The default is found by
 instance search and exists for states with flat real storage: `R^[I]`, `R^[I, J]` and products of
-them. It is {name}`ODE.ErrorNorm.wrms`, the weighted root mean square of `solve_ivp`,
+them. It is {name}`ODE.ErrorNorm.wrms`, the weighted root mean square
 
 $$`\sqrt{\frac1n \sum_i \left(\frac{e_i}{\mathit{atol} + \mathit{rtol} \cdot \max(|x_i|, |x'_i|)}\right)^2}`
 
-over the `n` flat components, so step counts compare with SciPy's. The other norm is
+over the `n` flat components. The other norm is
 {name}`ODE.ErrorNorm.normwise`, `rnorm e / (atol + rtol · max (rnorm x) (rnorm x'))`, which holds
 the whole state to one scale.
 

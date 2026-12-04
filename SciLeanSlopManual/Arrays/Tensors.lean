@@ -425,7 +425,7 @@ full. There is no abbreviation of long tensors:
 tag := "tensors-element-types"
 %%%
 
-The element type plays the role of NumPy's `dtype`, and it is fixed when the file is checked.
+The element type is fixed when the file is checked.
 Every scalar with a packed storage can be an entry: `Float64`, `Float32`, `Complex64`,
 `Complex32`, and the fixed-width integers `UInt8` … `UInt64`, `Int8` … `Int64`. The type is
 chosen by the annotation:
