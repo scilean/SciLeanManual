@@ -113,7 +113,7 @@ fun x =>
 
 The engine does not simplify `2 - 1`. It rewrites derivatives, not arithmetic.
 
-The body of every form is parsed at the precedence of `*` ({ref "derivatives-body"}[The body]).
+The body of every form is parsed at the precedence of `*` ({ref "derivatives"}[Derivatives]).
 A body with `+` or `-` goes in parentheses. This applies to the `!` forms below as well.
 
 # The `autodiff` Conv Tactic
@@ -206,7 +206,7 @@ fun {R Rs} [RealModelOps R Rs] {n m} A b x =>
 The residual `r` is computed once. The cotangent of `r.dot r` is `r/2 + r/2`, one term per
 operand of the product, and the transpose `Aᵀ` is the vector–matrix product `dx *ᵥ A`. No
 transposed matrix is formed. The plain `∇` in the same definition is an error, since `R` is not a
-real field ({ref "derivatives-generic"}[Derivatives at a generic scalar]).
+real field ({ref "derivatives"}[Derivatives]).
 
 The program runs at both float types. The hand derivative `(A x - b) *ᵥ A` gives the same numbers:
 
@@ -597,7 +597,7 @@ data_synth: failed to synthesize
 ```
 
 The theorem is stated at a generic lawful `R`, not at ℝ, because the tensor rules do not fire at
-`ℝ^[n]` ({ref "derivatives-generic"}[Derivatives at a generic scalar]). At `R := ℝ` the program
+`ℝ^[n]` ({ref "derivatives"}[Derivatives]). At `R := ℝ` the program
 itself is a real function, and the textbook formula `Aᵀ (A x - b)` is a statement about it:
 
 ```lean
