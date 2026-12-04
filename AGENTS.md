@@ -75,6 +75,8 @@ there.
 - `lake build` evaluates with NumLean's native code loaded.
 - Quick checks of a scratch file: `flock .lake/manual-build.lock timeout 600 lake lean <file>` (loads NumLean's
   native code; plain `lake env lean` cannot `#eval` tensors). Keep scratch files in your scratchpad, not the repo.
+  The scratchpad is shared by all parallel agents: use your own subdirectory named after your chapter tag, and
+  append gap lines to `GAPS.md` directly, never via an intermediate file.
 - Read the finished chapters before yours (`SciLeanSlopManual/Arrays/*.lean`) and link to them with `{ref "tag"}`
   instead of re-explaining. Check `GAPS.md` before adding a line, so you do not log the same gap twice.
 
@@ -85,7 +87,7 @@ there.
   The first build of a chapter that imports SciLean or NumLeanAD takes a few minutes; later ones are faster.
 - Never run `lake clean`, `lake update` or `lake exe cache get`, and never edit `.lake/packages`.
   Never build Mathlib: if a build starts compiling `Mathlib/…`, stop it and report.
-- Commit only your chapter file (and `GAPS.md` if you added to it), under the same lock:
+- Commit only your chapter file, under the same lock (never `GAPS.md`: the manager commits it):
   `flock .lake/manual-build.lock git commit -m "Chapter: <Title>" -- <files>`
   End the message with `Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>`.
 - The chapter must build without errors before you commit. Fix your own warnings.
@@ -94,6 +96,7 @@ there.
 
 ## Gaps
 
-When something users would need is missing, awkward or wrong in a library, append one line to `GAPS.md`:
+When something users would need is missing, awkward or wrong in a library, append one line to `GAPS.md` with
+`echo '…' >> GAPS.md` (append only: never rewrite or reorder the file, other agents append in parallel):
 `- [<Library>] <what>. Hit in <chapter>. Workaround: <…|none>.`
 Do not edit the libraries.
