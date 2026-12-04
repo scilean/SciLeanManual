@@ -93,6 +93,8 @@ there.
 - Build only your chapter, under the shared lock, with a time limit:
   `flock .lake/manual-build.lock timeout 1800 nice lake build SciLeanSlopManual.<Part>.<Chapter>`
   The first build of a chapter that imports SciLean or NumLeanAD takes a few minutes; later ones are faster.
+- Never wait for a build with `until ! pgrep -f "<pattern>"`: the pattern is in the waiting shell's own command line,
+  so `pgrep` always matches itself and the loop never ends (one agent lost 2 hours this way). `flock` already waits.
 - Never run `lake clean`, `lake update` or `lake exe cache get`, and never edit `.lake/packages`.
   Never build Mathlib: if a build starts compiling `Mathlib/…`, stop it and report.
 - Commit only your chapter file, under the same lock (never `GAPS.md`: the manager commits it):
