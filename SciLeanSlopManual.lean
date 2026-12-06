@@ -9,15 +9,14 @@ import SciLeanSlopManual.Appendices
 
 open Verso.Genre Manual
 
-#doc (Manual) "SciLean: A Manual" =>
+#doc (Manual) "SciLean: Slop Manual" =>
 %%%
 tag := "scilean-slop-manual"
 %%%
 
-*This manual is purely AI-generated.* No human wrote or reviewed its text.
+*This manual is AI-generated with very little human review.*
 
-A manual for NumLean, SciLean and NumLeanAD. Every code example is checked by Lean when the manual is
-built, and every displayed output is the output Lean produced.
+A user manual for NumLean, SciLean and NumLeanAD. Introductory chapters of NumLean and NumLeanAD are of decent quality as they are based on hand written texts.
 
 {include 0 SciLeanSlopManual.Intro}
 

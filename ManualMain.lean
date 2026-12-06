@@ -7,8 +7,7 @@ open Lean (Html)
 /-- Shown on every page: the manual is AI-written (Tomáš, 2026-12-04). -/
 def aiWarning : Html := html%{
   <div class="ai-warning" role="note">
-    <strong>Warning: this manual is purely AI-generated.</strong>
-    No human wrote or reviewed its text. The code examples are checked by Lean when the manual is built; the explanations are not.
+    <strong>Warning: This manual is AI-generated with very little human review.</strong>
   </div>
 }
 
