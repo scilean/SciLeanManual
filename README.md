@@ -1,4 +1,4 @@
-# SciLeanSlopManual
+# SciLeanManual
 
 **A purely AI-generated manual** for NumLean, NumLeanAD and SciLean, written in Verso.
 No human wrote or reviewed its text; every page of the HTML says so. Every code example is checked by

@@ -1,4 +1,4 @@
-import SciLeanSlopManual
+import SciLeanManual
 
 open Verso.Genre.Manual
 open Verso.Output Html
@@ -21,6 +21,6 @@ def aiWarningScript : Html := html%{
 }
 
 def main (args : List String) : IO UInt32 :=
-  manualMain (%doc SciLeanSlopManual) (options := args)
+  manualMain (%doc SciLeanManual) (options := args)
     (config := { emitTeX := false, emitHtmlSingle := .no,
                  extraHead := #[aiWarningStyle, aiWarningScript], extraContents := #[aiWarning] })

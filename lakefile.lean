@@ -1,7 +1,7 @@
 import Lake
 open Lake DSL
 
-package SciLeanSlopManual where
+package SciLeanManual where
   version := v!"0.1.0"
   -- Required by every NumLean downstream (section 'Using NumLean from another Lake project' of
   -- NumLean's `README.md`).
@@ -23,7 +23,7 @@ require NumLeanAD from git
   "git@github.com:scilean/LeanAD.git" @ "6f83f85d98ccb2db58f5d4e10c8d8131027fb1dd"
 
 @[default_target]
-lean_lib SciLeanSlopManual where
+lean_lib SciLeanManual where
 
 @[default_target]
 lean_exe «generate-manual» where

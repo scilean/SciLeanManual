@@ -181,6 +181,6 @@
    "inputRev": "main",
    "inherited": true,
    "configFile": "lakefile.lean"}],
- "name": "SciLeanSlopManual",
+ "name": "SciLeanManual",
  "lakeDir": ".lake",
  "fixedToolchain": false}

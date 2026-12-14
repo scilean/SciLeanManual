@@ -152,7 +152,7 @@ Above the floor the call needs the compiled kernel, and the evaluation stops:
 #eval (squareAll (ramp 1000000)).sum
 ```
 ```leanOutput evalLarge
-Could not find native implementation of external declaration 'PerformanceChapter.squareAll.map_1.m1.cert64' (symbols 'lp_SciLeanSlopManual_PerformanceChapter_squareAll_map__1_m1_cert64___boxed' or 'lp_SciLeanSlopManual_PerformanceChapter_squareAll_map__1_m1_cert64').
+Could not find native implementation of external declaration 'PerformanceChapter.squareAll.map_1.m1.cert64' (symbols 'lp_SciLeanManual_PerformanceChapter_squareAll_map__1_m1_cert64___boxed' or 'lp_SciLeanManual_PerformanceChapter_squareAll_map__1_m1_cert64').
 For declarations from `Init`, `Std`, or `Lean`, you need to set `supportInterpreter := true` in the relevant `lean_exe` statement in your `lakefile.lean`.
 ```
 
@@ -162,7 +162,7 @@ A map written directly in `#eval` is compiled as well, as `_eval.map_1`, and sto
 #eval ((ramp 100000).map fun v => v * v).sum
 ```
 ```leanOutput evalInline
-Could not find native implementation of external declaration '_eval.map_1.m1.cert64' (symbols 'lp_SciLeanSlopManual___eval_map__1_m1_cert64___boxed' or 'lp_SciLeanSlopManual___eval_map__1_m1_cert64').
+Could not find native implementation of external declaration '_eval.map_1.m1.cert64' (symbols 'lp_SciLeanManual___eval_map__1_m1_cert64___boxed' or 'lp_SciLeanManual___eval_map__1_m1_cert64').
 For declarations from `Init`, `Std`, or `Lean`, you need to set `supportInterpreter := true` in the relevant `lean_exe` statement in your `lakefile.lean`.
 ```
 

@@ -1,4 +1,4 @@
-# SciLeanSlopManual: rules for agents writing chapters
+# SciLeanManual: rules for agents writing chapters
 
 **This manual is purely AI-generated, and every page must say so.** The banner comes from `ManualMain.lean`
 (`extraContents`/`extraHead`), and the title page says it too. Never remove or weaken either.
@@ -74,7 +74,7 @@ there.
   - Blocks of one file share one Lean scope, in file order.
   - Use a `namespace` per chapter when defining names, to avoid clashes.
 - **No Markdown pipe tables** (`| a | b |`): Verso renders them as raw text. Use the directive
-  `:::table +header` with `*` rows and `  *` cells (example: `SciLeanSlopManual/Arrays/Scalars.lean`).
+  `:::table +header` with `*` rows and `  *` cells (example: `SciLeanManual/Arrays/Scalars.lean`).
 - Inline code: `{lean}`term``, and `{name}`Decl`` for library names (both checked).
 - Cross-references: `{ref "tag"}[text]`. See how `.lake/packages/verso-manual/Manual/` uses them.
   Link only to tags that exist **in committed files** (`git grep 'tag := "…"'`): a chapter's own tag from its stub
@@ -84,7 +84,7 @@ there.
   native code; plain `lake env lean` cannot `#eval` tensors). Keep scratch files in your scratchpad, not the repo.
   The scratchpad is shared by all parallel agents: use your own subdirectory named after your chapter tag, and
   append gap lines to `GAPS.md` directly, never via an intermediate file.
-- Read the finished chapters before yours (`SciLeanSlopManual/Arrays/*.lean`) and link to them with `{ref "tag"}`
+- Read the finished chapters before yours (`SciLeanManual/Arrays/*.lean`) and link to them with `{ref "tag"}`
   instead of re-explaining. Check `GAPS.md` before adding a line, so you do not log the same gap twice.
 
 - NumLeanAD: outside the chapter "Your Own Functions", use the attribute `@[autodiff x]`, never the command
@@ -94,7 +94,7 @@ there.
 ## Building and committing
 
 - Build only your chapter, under the shared lock, with a time limit:
-  `flock .lake/manual-build.lock timeout 1800 nice lake build SciLeanSlopManual.<Part>.<Chapter>`
+  `flock .lake/manual-build.lock timeout 1800 nice lake build SciLeanManual.<Part>.<Chapter>`
   The first build of a chapter that imports SciLean or NumLeanAD takes a few minutes; later ones are faster.
 - Never wait for a build with `until ! pgrep -f "<pattern>"`: the pattern is in the waiting shell's own command line,
   so `pgrep` always matches itself and the loop never ends (one agent lost 2 hours this way). `flock` already waits.

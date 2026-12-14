@@ -215,7 +215,7 @@ The C lives in the compiled module. The elaborator of the same module has no nat
 #eval axpyC 2.0 ⊞[1.0, 2.0] ⊞[10.0, 20.0]
 ```
 ```leanOutput sameModule
-Could not find native implementation of external declaration 'KernelLanguageCompiled.axpy.cert64' (symbols 'lp_SciLeanSlopManual_KernelLanguageCompiled_axpy_cert64___boxed' or 'lp_SciLeanSlopManual_KernelLanguageCompiled_axpy_cert64').
+Could not find native implementation of external declaration 'KernelLanguageCompiled.axpy.cert64' (symbols 'lp_SciLeanManual_KernelLanguageCompiled_axpy_cert64___boxed' or 'lp_SciLeanManual_KernelLanguageCompiled_axpy_cert64').
 For declarations from `Init`, `Std`, or `Lean`, you need to set `supportInterpreter := true` in the relevant `lean_exe` statement in your `lakefile.lean`.
 ```
 
