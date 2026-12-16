@@ -336,7 +336,7 @@ example (A : Float64^[2, 3]) (v : Float64^[3]) (i : Fin 2)
 ```
 
 The same file has {name}`Tensor.Lemmas.matMul_error_le` for `A *ᵥ B`, and
-{name}`Tensor.Lemmas.rnorm_error_le` bounds `RNorm.rnorm x` against `‖toRn x‖`. The sup,
+{name}`Tensor.Lemmas.rnorm_error_le` bounds `‖x‖₂` against `‖toRn x‖`. The sup,
 Euclidean and Frobenius forms and the backward forms (`fl(A x) = (A + ΔA) x + e`) are in
 `NumLean/Rounding/TensorLemmas.lean`. The bounds of each tensor kernel (`sum`, `dot`, `axpy`,
 `gemv`, `gemm`, …) are the fields of the class {name}`LawfulRoundingTensorRingOps`

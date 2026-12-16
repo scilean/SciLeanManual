@@ -15,7 +15,11 @@ tag := "setup"
 A project that uses NumLean, NumLeanAD and SciLean is an ordinary Lake package with three
 `require`s. It needs the toolchain of the three libraries, Mathlib's build cache, two C compiler
 flags, and `lake lean` rather than `lake env lean` for checking a file from the command line. This
-chapter sets up such a package. This manual is one: its own `lakefile.lean` is the worked example.
+chapter sets up such a package.
+
+The easiest way to start is to fork the [example project](https://github.com/scilean/SciLeanExample).
+It has the setup of this chapter, and one small program for each library. It also requires
+NumLeanOpenCL, which needs an OpenCL device; its `README.md` says how to leave a library out.
 
 # The Lakefile
 %%%
@@ -32,16 +36,16 @@ package MyProject where
   -- Required by every NumLean downstream.
   moreLeancArgs := #["-mfma", "-ffp-contract=off"]
 
--- One NumLean for the whole workspace: the commit SciLean and NumLeanAD pin.
+-- The release tag; all three libraries are released together, with the same version.
 require NumLean from git
-  "git@github.com:scilean/NumLean.git" @ "8ce137ad7362b2def1214511b5a1c4da899e9496"
+  "git@github.com:scilean/NumLean.git" @ "v4.37.0-rc2"
 
 require SciLean from git
-  "git@github.com:scilean/SciLean.git" @ "e6c2fb00aa75d50efc8fb20c59937b95a22b7ef3"
+  "git@github.com:scilean/SciLean.git" @ "v4.37.0-rc2"
 
 -- NumLeanAD lives in the GitHub repository `scilean/LeanAD`.
 require NumLeanAD from git
-  "git@github.com:scilean/LeanAD.git" @ "6f83f85d98ccb2db58f5d4e10c8d8131027fb1dd"
+  "git@github.com:scilean/LeanAD.git" @ "v4.37.0-rc2"
 
 @[default_target]
 lean_lib MyProject where
@@ -50,16 +54,13 @@ lean_lib MyProject where
 These are the pins of this manual. Its `lakefile.lean` has the same three `require`s, and one more
 for Verso.
 
-A pin is a full commit SHA, a tag or a branch. Lake cannot fetch a short SHA such as `8ce137ad`:
-write all 40 characters.
+The three libraries must use the same NumLean. At a release tag they do: the tagged commit of
+SciLean and of NumLeanAD requires NumLean at the same tag. Mathlib is not required directly: it
+comes in through NumLean, at the tag `v4.37.0-rc2`. To move to a newer release, change the tag in
+each `require` and in `lean-toolchain`, then run `lake update`.
 
-The three libraries must use the same NumLean commit. NumLeanAD pins NumLean `8ce137ad` in its
-lakefile. SciLean follows NumLean's branch `main`, so on its own it would take whatever `main` is
-when `lake update` runs. The `require NumLean` of the root package, placed before the other two,
-is the pin Lake uses for the whole workspace. Set it to the commit NumLeanAD pins and SciLean was
-tested with. Mathlib is not required directly: it comes in through NumLean, at the tag `v4.36.0`.
-
-A package written as `lakefile.toml` sets the flags with one line:
+A package written as `lakefile.toml` sets the flags with one line (the file `lakefile_alt.toml` of
+the example project is a complete one):
 
 ```
 moreLeancArgs = ["-mfma", "-ffp-contract=off"]
@@ -70,10 +71,10 @@ moreLeancArgs = ["-mfma", "-ffp-contract=off"]
 tag := "setup-toolchain"
 %%%
 
-The file `lean-toolchain` names the Lean of all three libraries and of Mathlib `v4.36.0`:
+The file `lean-toolchain` names the Lean of all three libraries and of Mathlib `v4.37.0-rc2`:
 
 ```
-leanprover/lean4:v4.36.0
+leanprover/lean4:v4.37.0-rc2
 ```
 
 Mathlib is never built from source. Its compiled files come from its cache:

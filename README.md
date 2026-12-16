@@ -16,5 +16,5 @@ python3 -m http.server 8000 --directory _out/html-multi
 `generate-manual` runs `ManualMain.lean` in the interpreter (a compiled generator would link all of
 Mathlib's native code).
 
-The planned chapters are in `STRUCTURE.md`. Pins: one NumLean commit for the workspace, the same one
-SciLean and NumLeanAD pin (`lakefile.lean`).
+The planned chapters are in `STRUCTURE.md`. Pins: the release tag of the three libraries,
+`v4.37.0-rc2` (`lakefile.lean`).

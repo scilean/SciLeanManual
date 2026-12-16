@@ -46,15 +46,15 @@ tag := "class-map-binders"
   * {ref "generic-code-binder"}[The scalar binder]
 *
   * generic code that maps kernels
-  * in addition `[TensorKernelOps Rs R]` (temporary)
-  * {ref "generic-code-kernels"}[Kernels need a second binder]
+  * nothing in addition: the model contains `TensorKernelOps Rs R`
+  * {ref "generic-code-kernels"}[Kernels in generic code]
 *
   * generic complex code
   * in addition `{K Ks : Type} [ComplexModelOps R K Ks]`
   * {ref "scalars-models"}[Model bundles]
 *
   * a theorem about a program at an exact model
-  * in addition `[ToReal R] [LawfulRealModelOps R]`, and `[LawfulTensorKernelOps Rs R]` when the program maps kernels
+  * in addition `[ToReal R] [LawfulRealModelOps R]`, which contains the kernel law `LawfulTensorKernelOps Rs R`
   * {ref "reasoning-real-lawful"}[Exact models]
 *
   * a rounding bound that holds at the floats
@@ -75,15 +75,15 @@ model:
 ```lean
 def misfit {R Rs : Type} [RealModelOps R Rs] {n m : Nat}
     (A : R^[n, m]) (b : R^[n]) (x : R^[m]) : R :=
-  RNorm.rnorm (A *ᵥ x - b)
+  ‖A *ᵥ x - b‖₂
 ```
 
-*(b) Code that maps kernels.* `map`, `zipWith`, `mapSum`, `maxEntry`, `softmax` and `logSumExp` need
-the kernel class next to the model:
+*(b) Code that maps kernels.* `map`, `zipWith`, `mapSum`, `maxEntry`, `softmax` and `logSumExp`
+come with the model too:
 
 ```lean
 def sumSquares {R Rs : Type} [RealModelOps R Rs]
-    [TensorKernelOps Rs R] {n : Nat} (x : R^[n]) : R :=
+    {n : Nat} (x : R^[n]) : R :=
   x.mapSum fun v => v * v
 ```
 
@@ -99,7 +99,8 @@ theorem misfit_eq {R Rs : Type} [RealModelOps R Rs]
   rfl
 ```
 
-A theorem about `sumSquares` adds `[LawfulTensorKernelOps Rs R]` as well.
+A theorem about `sumSquares` takes the same binders: the kernel law is part of
+`LawfulRealModelOps R`.
 
 *(d) SciLean solver states.* A state is any type with the operation classes the solver uses. The
 scalar is named at the call, because a state can have several:
@@ -136,7 +137,7 @@ tag := "class-map-scalars"
   * `Float64`, `Float32`, `Complex64`, `Complex32`, every Mathlib field (`ℝ`, `ℂ`)
 *
   * {name}`RCOps` `R K`
-  * `RNorm.rnorm : K → R`, `•` by `R`, `star`, `==`, `make`, `re`, `im`, `I`, `cexp` … `ctanh`, `cabs`, `carg`
+  * `‖z‖₂ : R` and `‖z‖₂² : R` (`RNorm K R`), `•` by `R`, `star`, `==`, `make`, `re`, `im`, `I`, `cexp` … `ctanh`, `cabs`, `carg`
   * `FieldOps K`, `RNorm K R`, `AlgebraOps R K`, `Star K`, `BEq K`
   * `Float64 Complex64`, `Float32 Complex32`, `ℝ ℂ`, and `R R` for every real `R`
 *
@@ -183,7 +184,7 @@ tag := "class-map-models"
   * Instances
 *
   * {name}`RealModelOps` `R Rs`
-  * a real scalar with its storage `Rs`: `ROps R`, `ArrayType Rs R`, the tensor ring operations `TensorRingOps Rs R` (`+`, `•`, `sum`, `dot`, `*ᵥ`, …), `Axpy R R`
+  * a real scalar with its storage `Rs`: `HasPlatform R`, `ROps R`, `ArrayType Rs R`, the tensor ring operations `TensorRingOps Rs R` (`+`, `•`, `sum`, `dot`, `*ᵥ`, …), the kernels `TensorKernelOps Rs R`, `Axpy R R`
   * `Float64` with `Buffer Float64`, `Float32` with `Buffer Float32`, `ℝ` with `Array ℝ`
 *
   * {name}`ComplexModelOps` `R K Ks`
@@ -194,15 +195,17 @@ tag := "class-map-models"
 `Rs` is an `outParam`, found from `R`; in {name}`ComplexModelOps`, `R` and `Ks` are found from `K`.
 `RealModelOps R Rs` is an instance argument of {name}`ComplexModelOps`, not a parent, so `R`'s
 arithmetic has one path. There is no instance `ComplexModelOps R R Rs`: code generic in a complex
-`K` does not run at a real scalar. Neither bundle contains the kernels. Explained in
+`K` does not run at a real scalar. The real bundle contains the kernels and the platform of the
+scalar (`HasPlatform`, CPU or GPU); the complex one finds its kernels by a generic instance
+({ref "class-map-kernels"}[Kernel classes]). Explained in
 {ref "scalars-models"}[Model bundles] and {ref "generic-code-binder"}[The scalar binder].
 
 ```lean (name := parentsReal)
 #eval parentsOf ``RealModelOps
 ```
 ```leanOutput parentsReal
-[`NumLean.ROps, `NumLean.ArrayType, `NumLean.HasDefaultFlatRepr, `NumLean.TensorType, `NumLean.TensorRingOps,
-  `NumLean.Axpy]
+[`NumLean.HasPlatform, `NumLean.ROps, `NumLean.ArrayType, `NumLean.HasDefaultFlatRepr, `NumLean.TensorType,
+  `NumLean.TensorRingOps, `NumLean.TensorKernelOps, `NumLean.Axpy]
 ```
 
 ```lean (name := parentsComplex)
@@ -233,11 +236,9 @@ tag := "class-map-kernels"
   * every storage of a complex scalar, by NumLean's loops (a low-priority generic instance)
 :::
 
-Neither class is a parent of a model bundle. Code generic in a real scalar that maps kernels takes
-`[TensorKernelOps Rs R]` as a binder of its own. *This binder is temporary*: the intended fix is full
-specialization of kernel-generic code from `main`, which Lean cannot enforce yet. Why the binder
-exists, and why a generic map does not run a compiled kernel, is in
-{ref "generic-code-why"}[Why the binder is there].
+{name}`TensorKernelOps` is a parent of {name}`RealModelOps`, so code generic in a real scalar that
+maps kernels takes no binder of its own. Where a generic map is compiled (NumLean's host JIT) is in
+{ref "generic-code-why"}[Where the kernel is compiled].
 
 ```lean (name := checkKernel)
 #check @TensorKernelOps
@@ -278,7 +279,7 @@ def rotate {R Rs : Type} [RealModelOps R Rs] {K Ks : Type}
 ```
 
 A binder `[ComplexTensorKernelOps Ks K]` is still accepted, and lets a caller pass a storage-specific
-instance; it is temporary for the same reason as the real one.
+instance.
 
 # Real Values and Laws
 %%%
@@ -314,7 +315,7 @@ tag := "class-map-laws"
 *
   * {name}`LawfulRealModelOps` `R`
   * `R` is an exact model of `ℝ`
-  * `LawfulROps R`, `LawfulTensorRingOps Rs R`
+  * `LawfulROps R`, `LawfulTensorRingOps Rs R`, `LawfulTensorKernelOps Rs R`
   * `ℝ`
 *
   * {name}`LawfulComplexModelOps` `K`
@@ -354,7 +355,7 @@ model]. The kernel laws hold at the floats because they fix only the order of ev
 #eval parentsOf ``LawfulRealModelOps
 ```
 ```leanOutput parentsLawfulModel
-[`NumLean.LawfulROps, `NumLean.LawfulTensorRingOps]
+[`NumLean.LawfulROps, `NumLean.LawfulTensorRingOps, `NumLean.LawfulTensorKernelOps]
 ```
 
 ```lean (name := parentsLawfulROps)
@@ -397,7 +398,7 @@ Hint: Additional diagnostic information may be available using the `set_option d
 
 NumLeanAD's derivative rules, and the theorems that `@[autodiff]` generates, take the components of
 {name}`LawfulRealModelOps` rather than the bundle: `[ToReal R] [LawfulROps R]
-[LawfulTensorRingOps Rs R]`, or only `[ToReal R] [LawfulROps R]` for scalar rules
+[LawfulTensorRingOps Rs R] [LawfulTensorKernelOps Rs R]`, or only `[ToReal R] [LawfulROps R]` for scalar rules
 ({ref "own-functions-generated"}[What is generated]). A context with the bundle supplies them
 through its parent projections, so the user writes the bundle:
 
@@ -407,9 +408,8 @@ example {R Rs : Type} [RealModelOps R Rs] [ToReal R]
   inferInstance
 ```
 
-A rule of a kernel operation (`mapSum`, `logSumExp`, `softmax`) also needs
-`[LawfulTensorKernelOps Rs R]`, which the bundle does not contain; `assuming lawful R` adds it when the
-context has `[TensorKernelOps Rs R]` ({ref "computing-derivatives-kernels"}[With TensorKernelOps]).
+The kernel law is needed by the rules of kernel operations (`logSumExp`, `sumExp`)
+({ref "computing-derivatives-kernels"}[Kernel operations]).
 When a side condition of a rule names one of these classes, the class is missing from the context.
 
 # State Classes
@@ -445,7 +445,7 @@ tag := "class-map-states"
   * tensors, products; `Complex64^[I]` over `Float64` and over `Complex64`; not bare scalars
 *
   * {name}`RNorm` `X R`
-  * `RNorm.rnorm x`, the Euclidean norm, with values in `R`
+  * `‖x‖₂` and its square `‖x‖₂²`, the Euclidean norm, with values in `R`
   * {name}`LawfulRNorm`, {name}`LawfulRNormInner`
   * scalars, tensors, products (the Euclidean combination of the components)
 *
@@ -460,7 +460,7 @@ None of them extends another, and a signature lists the ones it uses. `R` is an 
 scalars. The law classes hold at `ℝ^[I]`, nested real tensors and products, and never at the floats.
 Explained in {ref "generic-code-states"}[Operation classes on states],
 {ref "generic-code-products"}[Product states], {ref "conventions-states"}[States],
-{ref "conventions-rnorm"}[rnorm, not the Mathlib norm] and {ref "views-copy-into"}[CopyInto].
+{ref "conventions-rnorm"}[‖·‖₂, not the Mathlib norm] and {ref "views-copy-into"}[CopyInto].
 
 ```lean (name := parentsAddGroupOps)
 #eval parentsOf ``AddGroupOps

@@ -219,7 +219,7 @@ The second is SciLean's. At ℝ, a `.converged` result of {name}`Optim.minimize`
 SciLean.Optim.minimize_converged {X : Type} [AddCommGroup X] [Module ℝ X] [Axpy ℝ X] [LawfulAxpy ℝ X] [Inner ℝ X]
   [RNorm X ℝ] [LawfulRNormInner ℝ X] (fg : X → ℝ × X) (x0 : X) (method : Optim.Method ℝ) (cfg : Optim.Config ℝ)
   (hf : cfg.ftol = 0) (hx : cfg.xtol = 0) (h : (Optim.minimize fg x0 method cfg).status = Optim.Status.converged) :
-  NumLean.norm₂ ℝ (fg (Optim.minimize fg x0 method cfg).x).2 ≤ cfg.gtol
+  ‖(fg (Optim.minimize fg x0 method cfg).x).2‖₂ ≤ cfg.gtol
 ```
 
 With `fg := energyFg A b` at ℝ and `A` symmetric, the two theorems give

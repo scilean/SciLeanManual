@@ -497,7 +497,7 @@ def lapCsr (n : ℕ) : CsrMatrix Float64 (Fin n) (Fin n) :=
     (fun v => L *ᵥ v) (ones 20) 0
     { rtol := 1e-10, maxIter := 100 }
   (r.converged, r.iterations,
-   decide (RNorm.rnorm (r.x - cgRun.x) < 1e-9))
+   decide (‖r.x - cgRun.x‖₂ < 1e-9))
 ```
 ```leanOutput cgCsr
 (true, 10, true)
@@ -550,7 +550,7 @@ def u8 : Float64^[8, 8] :=
   let r := LinearAlgebra.cg (K := Float64) negLap2
     (negLap2 u8) 0 { rtol := 1e-12, maxIter := 640 }
   (r.converged, r.iterations,
-   decide (RNorm.rnorm (r.x - u8) < 1e-10))
+   decide (‖r.x - u8‖₂ < 1e-10))
 ```
 ```leanOutput cgGrid
 (true, 30, true)
@@ -570,17 +570,17 @@ rate in the condition number:
 ```
 ```leanOutput cgErrorSpec
 SciLean.LinearAlgebra.cg_error_le {X : Type} [NormedAddCommGroup X] [NormedSpace ℝ X] [Inner ℝ X] [AdjointSpace ℝ X]
-  [Axpy ℝ X] [LawfulAxpy ℝ X] [FiniteDimensional ℝ X] (A : X →ₗ[ℝ] X)
+  [Axpy ℝ X] [LawfulAxpy ℝ X] [RNorm X ℝ] [LawfulRNormInner ℝ X] [FiniteDimensional ℝ X] (A : X →ₗ[ℝ] X)
   (hA : ∀ (u v : X), inner ℝ (A u) v = inner ℝ u (A v)) (μ L : ℝ) (hμ : 0 < μ)
-  (hlow : ∀ (x : X), μ * norm₂ ℝ x ^ 2 ≤ inner ℝ x (A x)) (hup : ∀ (x : X), inner ℝ x (A x) ≤ L * norm₂ ℝ x ^ 2)
-  (b x0 xstar : X) (hstar : A xstar = b) (cfg : LinearAlgebra.KrylovConfig ℝ) (r : LinearAlgebra.Result ℝ X)
+  (hlow : ∀ (x : X), μ * ‖x‖₂² ≤ inner ℝ x (A x)) (hup : ∀ (x : X), inner ℝ x (A x) ≤ L * ‖x‖₂²) (b x0 xstar : X)
+  (hstar : A xstar = b) (cfg : LinearAlgebra.KrylovConfig ℝ) (r : LinearAlgebra.Result ℝ X)
   (hr : LinearAlgebra.cg (⇑A) b x0 cfg = r) :
   LinearAlgebra.energyNorm A (r.x - xstar) ≤
     2 * ((√(L / μ) - 1) / (√(L / μ) + 1)) ^ r.iterations * LinearAlgebra.energyNorm A (x0 - xstar)
 ```
 
 The state type is at the `Krylov` level of {ref "conventions-specs"}[Reading the specs], and sizes
-are in `norm₂`.
+are in `‖·‖₂`.
 
 ## GMRES
 %%%
@@ -628,11 +628,11 @@ residual over the Krylov space, for every status:
 ```
 ```leanOutput gmresSpec
 SciLean.LinearAlgebra.gmres_minimizes {X : Type} [NormedAddCommGroup X] [NormedSpace ℝ X] [Inner ℝ X] [AdjointSpace ℝ X]
-  [Axpy ℝ X] [LawfulAxpy ℝ X] (A : X →ₗ[ℝ] X) (b x0 : X) (cfg : LinearAlgebra.KrylovConfig ℝ) (restart : ℕ)
-  (r : LinearAlgebra.Result ℝ X) (hr : LinearAlgebra.gmres (⇑A) b x0 cfg (fun v => v) restart = r)
-  (hrestart : restart = 0 ∨ r.iterations ≤ restart) :
+  [Axpy ℝ X] [LawfulAxpy ℝ X] [RNorm X ℝ] [LawfulRNormInner ℝ X] (A : X →ₗ[ℝ] X) (b x0 : X)
+  (cfg : LinearAlgebra.KrylovConfig ℝ) (restart : ℕ) (r : LinearAlgebra.Result ℝ X)
+  (hr : LinearAlgebra.gmres (⇑A) b x0 cfg (fun v => v) restart = r) (hrestart : restart = 0 ∨ r.iterations ≤ restart) :
   r.x - x0 ∈ LinearAlgebra.krylov (⇑A) (b - A x0) r.iterations ∧
-    ∀ y ∈ LinearAlgebra.krylov (⇑A) (b - A x0) r.iterations, norm₂ ℝ (b - A r.x) ≤ norm₂ ℝ (b - A (x0 + y))
+    ∀ y ∈ LinearAlgebra.krylov (⇑A) (b - A x0) r.iterations, ‖b - A r.x‖₂ ≤ ‖b - A (x0 + y)‖₂
 ```
 
 ## Complex States and `K`
@@ -734,8 +734,8 @@ def hilbert (n : ℕ) : Float64^[n, n] :=
   let b := H *ᵥ ones 6
   (LinearAlgebra.LU.factor H).map fun f =>
     let x := LinearAlgebra.LU.solve f b
-    (RNorm.rnorm (H *ᵥ x - b) / ROps.machinePrec,
-     RNorm.rnorm (x - ones 6) / ROps.machinePrec)
+    (‖H *ᵥ x - b‖₂ / ROps.machinePrec,
+     ‖x - ones 6‖₂ / ROps.machinePrec)
 ```
 ```leanOutput hilbert
 some (0.000000, 3427391.034079)

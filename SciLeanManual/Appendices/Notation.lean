@@ -207,8 +207,8 @@ tag := "notation-operations"
   * the inner product; the prose writes it `⟪x, y⟫`, which is not notation in code
   * {ref "arithmetic-reductions"}[Arithmetic]
 *
-  * `RNorm.rnorm x`
-  * the Euclidean norm, a value of the scalar; `‖x‖` exists at `ℝ` only
+  * `‖x‖₂`, `‖x‖₂²`
+  * the Euclidean norm and its square (`RNorm.rnorm x`, `RNorm.rnormSq x`), values of the scalar; `‖x‖` exists at `ℝ` only
   * {ref "arithmetic-norms"}[Arithmetic]
 *
   * `M.matVecMul u`, `M.matMul N`

@@ -120,11 +120,11 @@ variable must be the scalar:
 ```
 ```leanOutput derivFun
 fun x =>
-  have y₂ := ↑2 * x ^ (2 - 1);
+  have y₂ := 2 * x;
   y₂ : ℝ → ℝ
 ```
 
-The engine does not simplify `2 - 1`. It rewrites derivatives, not arithmetic.
+A power with a literal exponent is differentiated to its textbook form: `x ^ 2` gives `2 * x`.
 
 The body of every form is parsed at the precedence of `*` ({ref "derivatives"}[Derivatives]).
 A body with `+` or `-` goes in parentheses. This applies to the `!` forms below as well.
@@ -275,12 +275,10 @@ data_synth: no rule for @lsq among the rules of NumLeanAD.HasRevFDerivUpdate, in
 ({ref "own-functions"}[Your own functions]). The block also reports a second error, which
 {ref "computing-derivatives-assuming"}[What assuming lawful does] explains.
 
-Some library operations have no rule either: `mapSum`, `sum`, `map`, `zipWith` and
-`RNorm.rnorm` among them. `mapSum` maps a kernel, so the definition takes the kernel binder
-as well; the derivative still fails:
+Some library operations have no rule either: `mapSum`, `sum`, `map` and `zipWith` among them:
 
 ```lean +error (name := noRuleMapSum)
-def gradSq [TensorKernelOps Rs R] {n : Nat}
+def gradSq {n : Nat}
     (x : R^[n]) : R^[n] :=
   ∇! (x' := x), x'.mapSum fun t => t * t
 ```
@@ -484,22 +482,21 @@ The program is computed under the laws but does not depend on them. At `Float64`
 false (addition is not associative), and the program is still well defined: it is the derivative
 of the exact model, evaluated in floating point.
 
-## With `TensorKernelOps`
+## Kernel Operations
 %%%
 tag := "computing-derivatives-kernels"
 %%%
 
-Code that maps kernels takes the second binder `[TensorKernelOps Rs R]`
-({ref "generic-code-kernels"}[Kernels need a second binder]). `logSumExp` is such an operation.
-When the context has `[TensorKernelOps Rs R]`, `assuming lawful R` also assumes
-`[LawfulTensorKernelOps Rs R]`, the law that the kernels compute their specification:
+`logSumExp` maps a kernel ({ref "generic-code-kernels"}[Kernels in generic code]). Its rule needs
+the law that the kernels compute their specification, `LawfulTensorKernelOps Rs R`. The bundle
+`LawfulRealModelOps R` contains it, so `assuming lawful R` assumes it, and the code takes no
+binder beyond the model:
 
 ```lean
 end Generic
 
 section Kernels
 variable {R Rs : Type} [RealModelOps R Rs]
-  [TensorKernelOps Rs R]
 set_default_scalar R
 
 def gradLse {n : Nat} (x : R^[n + 1]) : R^[n + 1] :=
@@ -509,19 +506,18 @@ def gradLse {n : Nat} (x : R^[n + 1]) : R^[n + 1] :=
 #print gradLse
 ```
 ```leanOutput printLse
-def ComputingChapter.gradLse : {R Rs : Type} →
-  [inst : RealModelOps R Rs] → [TensorKernelOps Rs R] → {n : ℕ} → R^[n + 1] → R^[n + 1] :=
-fun {R Rs} [RealModelOps R Rs] [TensorKernelOps Rs R] {n} x =>
+def ComputingChapter.gradLse : {R Rs : Type} → [inst : RealModelOps R Rs] → {n : ℕ} → R^[n + 1] → R^[n + 1] :=
+fun {R Rs} [RealModelOps R Rs] {n} x =>
   have dx := x.softmax;
   dx
 ```
 
-The gradient of `logSumExp` is `softmax`. Written out, the assumptions include the kernel law:
+The gradient of `logSumExp` is `softmax`. Written out, the assumptions are those of
+`assuming lawful R`:
 
 ```lean
 def gradLseLong {n : Nat} (x : R^[n + 1]) : R^[n + 1] :=
   assuming [ToReal R] [LawfulRealModelOps R]
-      [LawfulTensorKernelOps Rs R]
       (_ : RCLike R := rclikeOfOps R) in
     (∇ (x' := x), x'.logSumExp)
   rewrite_by autodiff
@@ -531,11 +527,12 @@ example {n : Nat} (x : R^[n + 1]) :
   rfl
 ```
 
-Without it, the rule of `logSumExp` does not apply:
+With only the scalar and ring laws in place of the bundle, the rule of `logSumExp` does not apply:
 
 ```lean +error (name := noKernelLaw)
 def gradLseNo {n : Nat} (x : R^[n + 1]) : R^[n + 1] :=
-  assuming [ToReal R] [LawfulRealModelOps R]
+  assuming [ToReal R] [LawfulROps R]
+      [LawfulTensorRingOps Rs R]
       (_ : RCLike R := rclikeOfOps R) in
     (∇ (x' := x), x'.logSumExp)
   rewrite_by autodiff
@@ -547,8 +544,6 @@ data_synth: no rule of NumLeanAD.HasRevFDerivUpdate applies to
   x'.logSumExp
   NumLeanAD.Tensor.logSumExp.arg_x.HasRevFDerivUpdate_rule: the side condition LawfulTensorKernelOps Rs R was not discharged (prove it with `(disch := tac)`, or set `data_synth.sorrySides` to close it with `sorry`)
 ```
-
-The extra assumption exists because of the binder, and it is expected to go away with it.
 
 At `Float64` the program is `softmax`, and it agrees with central differences of `logSumExp`:
 

@@ -152,7 +152,7 @@ the line search. A tensor has no `Repr`, so `x` is printed on its own
 from the minimizer is `1.6 · 10⁻¹⁰`:
 
 ```lean (name := rosenMinErr)
-#eval (RNorm.rnorm (rosenMin.x - ones) : Float64) * 1e10
+#eval (‖rosenMin.x - ones‖₂ : Float64) * 1e10
 ```
 ```leanOutput rosenMinErr
 1.609321
@@ -177,7 +177,7 @@ tag := "optimization-rosenbrock-spec"
 
 The theorems are in `SciLean/Optimization/Spec.lean`, at `R := ℝ` and on any state with the laws
 of a module ({ref "conventions-specs"}[Reading the specs]). A `.converged` result with the `ftol`
-and `xtol` tests off has a small gradient, measured in `norm₂`:
+and `xtol` tests off has a small gradient, measured in `‖·‖₂`:
 
 ```lean (name := minimizeConverged)
 #check Optim.minimize_converged
@@ -186,7 +186,7 @@ and `xtol` tests off has a small gradient, measured in `norm₂`:
 SciLean.Optim.minimize_converged {X : Type} [AddCommGroup X] [Module ℝ X] [Axpy ℝ X] [LawfulAxpy ℝ X] [Inner ℝ X]
   [RNorm X ℝ] [LawfulRNormInner ℝ X] (fg : X → ℝ × X) (x0 : X) (method : Optim.Method ℝ) (cfg : Optim.Config ℝ)
   (hf : cfg.ftol = 0) (hx : cfg.xtol = 0) (h : (Optim.minimize fg x0 method cfg).status = Optim.Status.converged) :
-  NumLean.norm₂ ℝ (fg (Optim.minimize fg x0 method cfg).x).2 ≤ cfg.gtol
+  ‖(fg (Optim.minimize fg x0 method cfg).x).2‖₂ ≤ cfg.gtol
 ```
 
 The bound is on `(fg x).2`, the gradient the oracle returns, not on the true gradient. With the
@@ -242,8 +242,8 @@ finite-difference run, scaled by `10¹⁰`:
 
 ```lean (name := fdErr)
 #eval
-  ((RNorm.rnorm (rosenMin.x - ones) : Float64) * 1e10,
-   (RNorm.rnorm (rosenMinFD.x - ones) : Float64) * 1e10)
+  ((‖rosenMin.x - ones‖₂ : Float64) * 1e10,
+   (‖rosenMinFD.x - ones‖₂ : Float64) * 1e10)
 ```
 ```leanOutput fdErr
 (1.609321, 237.145723)
@@ -274,7 +274,7 @@ The difference gradient has an error of about `3 · 10⁻⁸` near the minimum, 
 `gtol = 1e-8`. At `(1, …, 1)`, where the true gradient is zero, its norm is (scaled by `10¹⁰`):
 
 ```lean (name := fdNoise)
-#eval (RNorm.rnorm (rosenFgFD ones).2 : Float64) * 1e10
+#eval (‖(rosenFgFD ones).2‖₂ : Float64) * 1e10
 ```
 ```leanOutput fdNoise
 293.346956
@@ -287,8 +287,8 @@ three times `gtol`. The oracle's gradient and the AD gradient at the final point
 ```lean (name := fdTrueGrad)
 #eval
   let x := rosenMinFD.x
-  ((RNorm.rnorm (rosenFgFD x).2 : Float64) * 1e10,
-   (RNorm.rnorm (rosenFg x).2 : Float64) * 1e10)
+  ((‖(rosenFgFD x).2‖₂ : Float64) * 1e10,
+   (‖(rosenFg x).2‖₂ : Float64) * 1e10)
 ```
 ```leanOutput fdTrueGrad
 (59.911812, 299.984671)
@@ -302,7 +302,7 @@ difference oracle, set `gtol` well above the noise, as `1e-5`:
   let r := Optim.minimize rosenFgFD x₀ .lbfgs
     { gtol := 1e-5 }
   (r.status, r.iterations, r.evals,
-   (RNorm.rnorm (r.x - ones) : Float64) * 1e10)
+   (‖r.x - ones‖₂ : Float64) * 1e10)
 ```
 ```leanOutput fdLoose
 (SciLean.Optim.Status.converged, 37, 50, 950.061382)
@@ -316,7 +316,7 @@ at the same point as before:
   let r := Optim.minimize rosenFgFD x₀ .lbfgs
     { gtol := 1e-12 }
   (r.status, r.iterations, r.evals,
-   (RNorm.rnorm (r.x - ones) : Float64) * 1e10)
+   (‖r.x - ones‖₂ : Float64) * 1e10)
 ```
 ```leanOutput fdTight
 (SciLean.Optim.Status.lineSearchFailed, 39, 83, 237.145723)
@@ -329,7 +329,7 @@ gradient is exactly zero:
 #eval
   let r := Optim.minimize rosenFg x₀ .lbfgs
     { gtol := 1e-20 }
-  let err : Float64 := RNorm.rnorm (r.x - ones)
+  let err : Float64 := ‖r.x - ones‖₂
   (r.status, r.iterations, r.evals, err == 0)
 ```
 ```leanOutput adTight
@@ -444,12 +444,12 @@ covers the fixed-step run:
 #check Optim.gdStep_rate
 ```
 ```leanOutput gdRate
-SciLean.Optim.gdStep_rate {X : Type} [NormedAddCommGroup X] [NormedSpace ℝ X] [Inner ℝ X] [NumLean.AdjointSpace ℝ X]
-  (f : X → ℝ) (g : X → X) (hg : ∀ (x v : X), HasDerivAt (fun t => f (x + t • v)) (inner ℝ (g x) v) 0)
-  (hconv : ConvexOn ℝ Set.univ f) (L : NNReal)
-  (hL : ∀ (x y : X), NumLean.norm₂ ℝ (g x - g y) ≤ ↑L * NumLean.norm₂ ℝ (x - y)) (α : ℝ) (hα₀ : 0 < α) (hα : α ≤ 1 / ↑L)
-  (z : X) (hz : ∀ (x : X), f z ≤ f x) (x0 : X) (k : ℕ) (hk : 0 < k) :
-  f ((fun x => x - α • g x)^[k] x0) - f z ≤ NumLean.norm₂ ℝ (x0 - z) ^ 2 / (2 * α * ↑k)
+SciLean.Optim.gdStep_rate {X : Type} [NormedAddCommGroup X] [NormedSpace ℝ X] [Inner ℝ X] [AdjointSpace ℝ X] [RNorm X ℝ]
+  [LawfulRNormInner ℝ X] (f : X → ℝ) (g : X → X)
+  (hg : ∀ (x v : X), HasDerivAt (fun t => f (x + t • v)) (inner ℝ (g x) v) 0) (hconv : ConvexOn ℝ Set.univ f)
+  (L : NNReal) (hL : ∀ (x y : X), ‖g x - g y‖₂ ≤ ↑L * ‖x - y‖₂) (α : ℝ) (hα₀ : 0 < α) (hα : α ≤ 1 / ↑L) (z : X)
+  (hz : ∀ (x : X), f z ≤ f x) (x0 : X) (k : ℕ) (hk : 0 < k) :
+  f ((fun x => x - α • g x)^[k] x0) - f z ≤ ‖x0 - z‖₂² / (2 * α * ↑k)
 ```
 
 The Rosenbrock function is not convex, and no rate is proved for L-BFGS or for the line searches.
@@ -505,7 +505,7 @@ def rosenNewton : Optim.Result Float64 (Float64^[5]) :=
 ```
 ```lean (name := newtonEval)
 #eval
-  let err : Float64 := RNorm.rnorm (rosenNewton.x - ones)
+  let err : Float64 := ‖rosenNewton.x - ones‖₂
   (rosenNewton.status, rosenNewton.iterations,
    rosenNewton.evals, err == 0)
 ```
@@ -550,7 +550,7 @@ apart than `ftol`, both absolute. The defaults are `xtol = ftol = 1e-4`:
 #eval
   let r := Optim.nelderMead rosen x₀
   (r.status, r.iterations, r.evals,
-   (RNorm.rnorm (r.x - ones) : Float64))
+   (‖r.x - ones‖₂ : Float64))
 ```
 ```leanOutput nmDefault
 (SciLean.Optim.Status.converged, 296, 478, 0.000076)
@@ -564,7 +564,7 @@ tolerances are fields of the `cfg` argument:
   let r := Optim.nelderMead rosen x₀
     (cfg := { xtol := 1e-8, ftol := 1e-8 })
   (r.status, r.iterations, r.evals,
-   (RNorm.rnorm (r.x - ones) : Float64) * 1e10)
+   (‖r.x - ones‖₂ : Float64) * 1e10)
 ```
 ```leanOutput nmTight
 (SciLean.Optim.Status.converged, 402, 667, 63.097256)

@@ -298,7 +298,7 @@ tag := "quadrature-adaptive"
 {name}`Quad.integrate` is adaptive Gauss–Kronrod with the G7K15 pair.
 It bisects the subinterval with the largest error estimate until the total estimate passes the
 tolerance. Its signature has the scalar binder of {ref "generic-code"}[Generic Code] and a value
-type `Y` with addition, scaling and a size `rnorm`:
+type `Y` with addition, scaling and a size `‖·‖₂`:
 
 ```lean (name := integrateSig)
 #check @Quad.integrate
@@ -339,7 +339,7 @@ Gauss–Kronrod nodes are interior, so `f` is never called at the ends. With `�
 ```
 
 The tolerance is set in {name}`Quad.Config`: the test is
-`errorEstimate ≤ atol + rtol * rnorm value`, with `atol = 0` and `rtol = 1e-8` by default. The
+`errorEstimate ≤ atol + rtol * ‖value‖₂`, with `atol = 0` and `rtol = 1e-8` by default. The
 error of `√x` is `1.5 · 10⁻¹⁰`, inside the relative tolerance (scaled by `10¹²`):
 
 ```lean (name := sqrtErr)
@@ -456,10 +456,9 @@ tag := "quadrature-adaptive-spec"
 #check Quad.integrate_converged
 ```
 ```leanOutput integrateConverged
-SciLean.Quad.integrate_converged {Y : Type} [AddCommGroup Y] [Module ℝ Y] [RNorm Y ℝ]
-  (hneg : ∀ (v : Y), RNorm.rnorm (-v) = RNorm.rnorm v) (f : ℝ → Y) (a b : ℝ) (cfg : Quad.Config ℝ)
-  (h : (Quad.integrate f a b cfg).status = Quad.Status.converged) :
-  (Quad.integrate f a b cfg).errorEstimate ≤ cfg.atol + cfg.rtol * RNorm.rnorm (Quad.integrate f a b cfg).value
+SciLean.Quad.integrate_converged {Y : Type} [AddCommGroup Y] [Module ℝ Y] [RNorm Y ℝ] (hneg : ∀ (v : Y), ‖-v‖₂ = ‖v‖₂)
+  (f : ℝ → Y) (a b : ℝ) (cfg : Quad.Config ℝ) (h : (Quad.integrate f a b cfg).status = Quad.Status.converged) :
+  (Quad.integrate f a b cfg).errorEstimate ≤ cfg.atol + cfg.rtol * ‖(Quad.integrate f a b cfg).value‖₂
 ```
 
 {name}`Quad.integrate_value_eq` says what the value is: for `a ≤ b` there is a strictly increasing

@@ -457,14 +457,14 @@ instance {R Rs : Type} [RealModelOps R Rs]
 
 instance {R Rs : Type} [RealModelOps R Rs]
     {X : Type} [RNorm X R] : RNorm (Particle X R) R where
+  rnormSq p := ‖p.pos‖₂² + ‖p.vel‖₂² + p.mass * p.mass
   rnorm p :=
-    let a : R := RNorm.rnorm p.pos
-    let b : R := RNorm.rnorm p.vel
-    ROps.sqrt (a * a + b * b + p.mass * p.mass)
+    ROps.sqrt (‖p.pos‖₂² + ‖p.vel‖₂² + p.mass * p.mass)
 ```
 
 `Axpy` is fused in each field, so a tensor field keeps its fused `Axpy`. The `RNorm` is the
-Euclidean combination of the fields, as for a product.
+Euclidean combination of the fields, as for a product. Its two fields are the squared norm
+`‖p‖₂²` and the norm `‖p‖₂`; the class has no default for either.
 
 The motion of the particle is the Hamiltonian flow of its energy,
 

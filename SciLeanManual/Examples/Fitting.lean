@@ -96,7 +96,7 @@ The noise has mean near `0` and norm near $`σ \sqrt m ≈ 0.387`:
 
 ```lean (name := noiseStats)
 #eval (noise.dot (Tensor.replicate 1) / 60,
-  (RNorm.rnorm noise : Float64))
+  (‖noise‖₂ : Float64))
 ```
 ```leanOutput noiseStats
 (-0.005171, 0.375043)
@@ -107,8 +107,8 @@ The noise has mean near `0` and norm near $`σ \sqrt m ≈ 0.387`:
 tag := "fitting-gradient"
 %%%
 
-The loss is $`\tfrac12 \|r\|^2`. NumLeanAD has no rule for `RNorm.rnorm`, so it is written with
-`dot` ({ref "ad-tensors-loops-missing"}[Operations without rules]). The oracle pairs it with its
+The loss is $`\tfrac12 \|r\|^2`, here written with `dot`; `‖r‖₂² / 2` has a rule as well
+({ref "ad-tensors-loops-rules"}[Operations with rules]). The oracle pairs it with its
 gradient from `∇!`, as in {ref "optimization-rosenbrock"}[Rosenbrock with an AD gradient]:
 
 ```lean
@@ -146,8 +146,8 @@ def θ₀ : Float64^[4] := ⊞[1.0, 0.1, 1.4, 0.0]
 Six digits hide the difference. Scaled by `10¹⁰`, it is `5 · 10⁻⁸` in norm:
 
 ```lean (name := gradDiff)
-#eval (RNorm.rnorm ((lossFg ts ys θ₀).2 -
-  FinDiff.Derivatives.gradient (loss ts ys) θ₀) : Float64)
+#eval (‖(lossFg ts ys θ₀).2 -
+  FinDiff.Derivatives.gradient (loss ts ys) θ₀‖₂ : Float64)
   * 1e10
 ```
 ```leanOutput gradDiff
@@ -239,7 +239,7 @@ def fitFD : Optim.Result Float64 (Float64^[4]) :=
 ```
 ```lean (name := fitFDEval)
 #eval (fitFD.status, fitFD.iterations, fitFD.evals,
-  (RNorm.rnorm (fitFD.x - fit.x) : Float64) * 1e10)
+  (‖fitFD.x - fit.x‖₂ : Float64) * 1e10)
 ```
 ```leanOutput fitFDEval
 (SciLean.Optim.Status.converged, 19, 29, 6.745224)
@@ -390,7 +390,7 @@ value and the tangent together. The columns agree with {name}`FinDiff.Derivative
 #eval
   let Jfd :=
     FinDiff.Derivatives.jacobian (residual ts ys) θ₀
-  (RNorm.rnorm (jacobianAD ts ys θ₀ - Jfd) : Float64) * 1e10
+  (‖jacobianAD ts ys θ₀ - Jfd‖₂ : Float64) * 1e10
 ```
 ```leanOutput jacFD
 159.887538
@@ -449,7 +449,7 @@ L-BFGS fit to `3 · 10⁻⁹`:
 ```lean (name := gnX)
 #eval
   let θ := (gaussNewton ts ys θ₀ 8).2
-  (θ, (RNorm.rnorm (θ - fit.x) : Float64) * 1e10)
+  (θ, (‖θ - fit.x‖₂ : Float64) * 1e10)
 ```
 ```leanOutput gnX
 ([1.994818,0.293915,1.499664,0.402404], 32.926311)

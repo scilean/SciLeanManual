@@ -115,15 +115,14 @@ Whether it is attained is a separate question; the theorems below take it as a h
 tag := "ground-state-program"
 %%%
 
-The program is generic in the scalar, with the binder of {ref "generic-code"}[Generic code],
-including the temporary `[TensorKernelOps Rs R]` that code mapping kernels needs:
+The program is generic in the scalar, with the one binder of {ref "generic-code"}[Generic code];
+the kernels it maps come with the model:
 
 ```lean (name := groundStateSig)
 #check @groundState
 ```
 ```leanOutput groundStateSig
-@groundState : {R Rs : Type} →
-  [inst : RealModelOps R Rs] → [TensorKernelOps Rs R] → (R → R) → R → (n : ℕ) → optParam ℕ 100 → GroundState R n
+@groundState : {R Rs : Type} → [inst : RealModelOps R Rs] → (R → R) → R → (n : ℕ) → optParam ℕ 100 → GroundState R n
 ```
 
 It takes the potential `V : R → R`, the length `L`, the number of nodes `n`, and the number of
@@ -234,7 +233,7 @@ def residual (lam : Float64) (n : Nat) : Float64 :=
   let Hψ := (-(1 / 2) : Float64) •
       FinDiff.laplacian1D .periodic h ψ
     + Vx.zipWith (· * ·) ψ
-  RNorm.rnorm (Hψ - g.energy • ψ) / RNorm.rnorm ψ
+  ‖Hψ - g.energy • ψ‖₂ / ‖ψ‖₂
 ```
 
 The norm of $`H` is about $`2 / h^2 = 2 n^2`, so the natural unit of the residual is

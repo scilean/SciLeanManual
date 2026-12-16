@@ -74,15 +74,21 @@ These operations on `R^[I]` have derivative rules, in forward and reverse mode:
 *
   * `x.sumExp`, `x.logSumExp`
   * `exp` of the entries, `softmax`
+*
+  * `‖x‖₂²`
+  * `dr ↦ (2 dr) • x`
+*
+  * `‖x‖₂`
+  * `dr ↦ (dr / ‖x‖₂) • x`, with a side condition: the argument is never `0` ({ref "ad-tensors-loops-side"}[below])
 :::
 
 The scalar operations under `⊞` and around the tensor operations have rules too: `+`, `-`, `*`,
 `/`, `⁻¹`, `^ n`, `ROps.exp`, `ROps.log`, `ROps.sqrt`, `ROps.sin`, `ROps.cos` and `ROps.tanh`.
 Reads and writes take any index type.
 
-`sumExp` and `logSumExp` map kernels, so code that uses them takes the binder
-`[TensorKernelOps Rs R]` ({ref "computing-derivatives-kernels"}[With TensorKernelOps]).
-The other operations need only `[RealModelOps R Rs]`:
+`sumExp` and `logSumExp` map kernels. Their rules need the kernel law, which `assuming lawful R`
+assumes with the bundle ({ref "computing-derivatives-kernels"}[Kernel operations]). Every
+operation here needs only `[RealModelOps R Rs]`:
 
 ```lean
 section Rules
@@ -150,7 +156,7 @@ end Rules
 tag := "ad-tensors-loops-missing"
 %%%
 
-These tensor operations have no rule: `sum`, `mapSum`, `map`, `zipWith`, `RNorm.rnorm`,
+These tensor operations have no rule: `sum`, `mapSum`, `map`, `zipWith`,
 `softmax`, and `maxEntry`, `minEntry`, `mapMax`. A function that calls one of them is not
 differentiated, and the error names the operation
 ({ref "computing-derivatives-unknown"}[Functions the engine does not know]). For `softmax`:
@@ -158,7 +164,6 @@ differentiated, and the error names the operation
 ```lean
 section Missing
 variable {R Rs : Type} [RealModelOps R Rs]
-  [TensorKernelOps Rs R]
 set_default_scalar R
 ```
 ```lean +error (name := noSoftmax)
@@ -202,9 +207,6 @@ and each has a rewrite into operations that have rules:
   * `x.mapSum f`
   * `(⊞ i => f x[i]).dot (Tensor.replicate 1)`
 *
-  * `RNorm.rnorm x`
-  * `ROps.sqrt (x.dot x)`, with a side condition ({ref "ad-tensors-loops-side"}[below])
-*
   * `x.softmax`
   * `let l := x.logSumExp; ⊞ i => ROps.exp (x[i] - l)`
 :::
@@ -226,8 +228,8 @@ def gradSoftmax' {n : Nat} (x y : R^[n + 1]) : R^[n + 1] :=
 ```
 ```leanOutput printSoftmax
 def TensorsLoopsChapter.gradSoftmax' : {R Rs : Type} →
-  [inst : RealModelOps R Rs] → [TensorKernelOps Rs R] → {n : ℕ} → R^[n + 1] → R^[n + 1] → R^[n + 1] :=
-fun {R Rs} [RealModelOps R Rs] [TensorKernelOps Rs R] {n} x y =>
+  [inst : RealModelOps R Rs] → {n : ℕ} → R^[n + 1] → R^[n + 1] → R^[n + 1] :=
+fun {R Rs} [RealModelOps R Rs] {n} x y =>
   have y₁ := x.logSumExp;
   have dy := y;
   have dx :=

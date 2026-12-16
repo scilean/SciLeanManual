@@ -85,7 +85,7 @@ def osc (_ : Float64) (x : Float64^[2]) : Float64^[2] :=
 
 /-- The distance of `x` from the exact state at `t`. -/
 def oscErr (t : Float64) (x : Float64^[2]) : Float64 :=
-  RNorm.rnorm (x - ⊞[ROps.cos t, -ROps.sin t])
+  ‖x - ⊞[ROps.cos t, -ROps.sin t]‖₂
 ```
 
 {name}`ODE.solve` with the defaults, from `0` to `10`:
@@ -232,12 +232,12 @@ SciLean.ODE.solve_error_le {X : Type} [NormedAddCommGroup X] [NormedSpace ℝ X]
   (hy : ∀ t ∈ Set.Icc t0 t1, HasDerivWithinAt y (f t (y t)) (Set.Icc t0 t1) t) (method : ODE.Method ℝ)
   (cfg : ODE.Config ℝ) (errNorm : ODE.ErrorNorm ℝ X) (r : ODE.Result ℝ X)
   (hr : r = ODE.solve f t0 t1 (y t0) method cfg errNorm) (hsucc : r.status = ODE.Status.success) (L : NNReal)
-  (hL : ∀ (t : ℝ) (u v : X), RNorm.rnorm (f t u - f t v) ≤ ↑L * RNorm.rnorm (u - v))
+  (hL : ∀ (t : ℝ) (u v : X), ‖f t u - f t v‖₂ ≤ ↑L * ‖u - v‖₂)
   (hh : ∀ i < r.steps, (r.ts[i + 1]! - r.ts[i]!) * ↑L ≤ 1) :
-  RNorm.rnorm (r.x - y t1) ≤
+  ‖r.x - y t1‖₂ ≤
     ∑ i ∈ Finset.range r.steps,
       Real.exp (method.incrementLipschitz ↑L * (t1 - r.ts[i + 1]!)) *
-        RNorm.rnorm (y r.ts[i + 1]! - ODE.step method f r.ts[i]! (r.ts[i + 1]! - r.ts[i]!) (y r.ts[i]!))
+        ‖y r.ts[i + 1]! - ODE.step method f r.ts[i]! (r.ts[i + 1]! - r.ts[i]!) (y r.ts[i]!)‖₂
 ```
 
 The bound holds for any error norm, so it does not connect the local errors to `rtol` and `atol`.
@@ -447,13 +447,11 @@ SciLean.ODE.step_heun {X : Type} [AddCommGroup X] [Module ℝ X] [Axpy ℝ X] [L
 SciLean.ODE.solveFixed_error_le {X : Type} [NormedAddCommGroup X] [NormedSpace ℝ X] [Axpy ℝ X] [LawfulAxpy ℝ X]
   [RNorm X ℝ] [LawfulRNorm X] (method : ODE.Method ℝ) (f : ℝ → X → X) (y : ℝ → X) (t0 t1 : ℝ) (ht : t0 ≤ t1)
   (hy : ∀ t ∈ Set.Icc t0 t1, HasDerivWithinAt y (f t (y t)) (Set.Icc t0 t1) t) (L : NNReal)
-  (hL : ∀ (t : ℝ) (u v : X), RNorm.rnorm (f t u - f t v) ≤ ↑L * RNorm.rnorm (u - v))
-  (hΛ : 0 < method.incrementLipschitz ↑L) (C : ℝ)
+  (hL : ∀ (t : ℝ) (u v : X), ‖f t u - f t v‖₂ ≤ ↑L * ‖u - v‖₂) (hΛ : 0 < method.incrementLipschitz ↑L) (C : ℝ)
   (hloc :
-    ∀ (t h : ℝ),
-      t0 ≤ t → 0 ≤ h → t + h ≤ t1 → RNorm.rnorm (y (t + h) - ODE.step method f t h (y t)) ≤ C * h ^ (method.order + 1))
+    ∀ (t h : ℝ), t0 ≤ t → 0 ≤ h → t + h ≤ t1 → ‖y (t + h) - ODE.step method f t h (y t)‖₂ ≤ C * h ^ (method.order + 1))
   (steps : ℕ) (hsteps : 0 < steps) (hh : (t1 - t0) / ↑steps * ↑L ≤ 1) :
-  RNorm.rnorm ((ODE.solveFixed f t0 t1 (y t0) steps method).x - y t1) ≤
+  ‖(ODE.solveFixed f t0 t1 (y t0) steps method).x - y t1‖₂ ≤
     C * (Real.exp (method.incrementLipschitz ↑L * (t1 - t0)) - 1) / method.incrementLipschitz ↑L *
       ((t1 - t0) / ↑steps) ^ method.order
 ```
@@ -529,15 +527,13 @@ SciLean.ODE.solve_eval_error_le {X : Type} [NormedAddCommGroup X] [NormedSpace �
   (hy : ∀ t ∈ Set.Icc t0 t1, HasDerivWithinAt y (f t (y t)) (Set.Icc t0 t1) t) (method : ODE.Method ℝ)
   (cfg : ODE.Config ℝ) (errNorm : ODE.ErrorNorm ℝ X) (x0 : X) (r : ODE.Result ℝ X)
   (hr : r = ODE.solve f t0 t1 x0 method cfg errNorm) (L : NNReal)
-  (hL : ∀ (t : ℝ) (u v : X), RNorm.rnorm (f t u - f t v) ≤ ↑L * RNorm.rnorm (u - v)) (i : ℕ) (hi : i + 1 < r.ts.size)
+  (hL : ∀ (t : ℝ) (u v : X), ‖f t u - f t v‖₂ ≤ ↑L * ‖u - v‖₂) (i : ℕ) (hi : i + 1 < r.ts.size)
   (hy4 : ContDiffOn ℝ 4 y (Set.Icc r.ts[i]! r.ts[i + 1]!)) (M4 : ℝ)
-  (hM :
-    ∀ s ∈ Set.Icc r.ts[i]! r.ts[i + 1]!, RNorm.rnorm (iteratedDerivWithin 4 y (Set.Icc r.ts[i]! r.ts[i + 1]!) s) ≤ M4)
-  (t : ℝ) (htm : t ∈ Set.Icc r.ts[i]! r.ts[i + 1]!) :
-  RNorm.rnorm (r.eval t - y t) ≤
-    max (RNorm.rnorm (r.xs[i]! - y r.ts[i]!)) (RNorm.rnorm (r.xs[i + 1]! - y r.ts[i + 1]!)) +
-        (r.ts[i + 1]! - r.ts[i]!) * (4 / 27) * ↑L *
-          (RNorm.rnorm (r.xs[i]! - y r.ts[i]!) + RNorm.rnorm (r.xs[i + 1]! - y r.ts[i + 1]!)) +
+  (hM : ∀ s ∈ Set.Icc r.ts[i]! r.ts[i + 1]!, ‖iteratedDerivWithin 4 y (Set.Icc r.ts[i]! r.ts[i + 1]!) s‖₂ ≤ M4) (t : ℝ)
+  (htm : t ∈ Set.Icc r.ts[i]! r.ts[i + 1]!) :
+  ‖r.eval t - y t‖₂ ≤
+    max ‖r.xs[i]! - y r.ts[i]!‖₂ ‖r.xs[i + 1]! - y r.ts[i + 1]!‖₂ +
+        (r.ts[i + 1]! - r.ts[i]!) * (4 / 27) * ↑L * (‖r.xs[i]! - y r.ts[i]!‖₂ + ‖r.xs[i + 1]! - y r.ts[i + 1]!‖₂) +
       (r.ts[i + 1]! - r.ts[i]!) ^ 4 / 384 * M4
 ```
 
@@ -692,7 +688,7 @@ them. It is {name}`ODE.ErrorNorm.wrms`, the weighted root mean square
 $$`\sqrt{\frac1n \sum_i \left(\frac{e_i}{\mathit{atol} + \mathit{rtol} \cdot \max(|x_i|, |x'_i|)}\right)^2}`
 
 over the `n` flat components. The other norm is
-{name}`ODE.ErrorNorm.normwise`, `rnorm e / (atol + rtol · max (rnorm x) (rnorm x'))`, which holds
+{name}`ODE.ErrorNorm.normwise`, `‖e‖₂ / (atol + rtol · max ‖x‖₂ ‖x'‖₂)`, which holds
 the whole state to one scale.
 
 ## Complex States

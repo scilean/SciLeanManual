@@ -190,14 +190,13 @@ correct form of the derivative, but not `σ(1 − σ)`.
 ```
 ```leanOutput sigmoidThm
 @sigmoid.arg_x.HasRevFDeriv_uncurried : ∀ {R Rs : Type} [inst : RealModelOps R Rs] [inst_1 : ToReal R]
-  [inst_2 : LawfulROps R] [LawfulTensorRingOps Rs R], HasRevFDeriv R (fun p => sigmoid p) fun p => sigmoid.revDeriv p
+  [inst_2 : LawfulROps R] [LawfulTensorRingOps Rs R] [LawfulTensorKernelOps Rs R],
+  HasRevFDeriv R (fun p => sigmoid p) fun p => sigmoid.revDeriv p
 ```
 
 The theorem holds at every exact model of the scalar: `[ToReal R] [LawfulROps R]
-[LawfulTensorRingOps Rs R]` are the components of `LawfulRealModelOps R`. The program itself
-carries no lawful class. When the context has `[TensorKernelOps Rs R]`, the theorems also take
-`LawfulTensorKernelOps Rs R`; that binder is temporary, as {ref "generic-code"}[Generic code]
-explains.
+[LawfulTensorRingOps Rs R] [LawfulTensorKernelOps Rs R]` are the components of
+`LawfulRealModelOps R`. The program itself carries no lawful class.
 
 *Rules.* `foo.arg_xy.HasRevFDeriv_rule`, `HasRevFDerivUpdate_rule` and `HasFwdFDeriv_rule` are
 tagged `@[data_synth]`. Each has one premise per named argument, a derivative of the expression
@@ -208,8 +207,9 @@ passed for it, and calls the program:
 ```
 ```leanOutput sigmoidRule
 @sigmoid.arg_x.HasRevFDeriv_rule : ∀ {R Rs : Type} [inst : RealModelOps R Rs] [inst_1 : ToReal R]
-  [inst_2 : LawfulROps R] [LawfulTensorRingOps Rs R] {V : Type} [inst_4 : NormedAddCommGroup V]
-  [inst_5 : NormedSpace R V] [inst_6 : _root_.AdjointSpace R V] (f : V → R) {f' : V → R × (R → V)},
+  [inst_2 : LawfulROps R] [LawfulTensorRingOps Rs R] [LawfulTensorKernelOps Rs R] {V : Type}
+  [inst_5 : NormedAddCommGroup V] [inst_6 : NormedSpace R V] [inst_7 : Inner R V] [inst_8 : AdjointSpace R V]
+  (f : V → R) {f' : V → R × (R → V)},
   HasRevFDeriv R f f' →
     HasRevFDeriv R (fun v => sigmoid (f v)) fun v =>
       let x := f' v;
@@ -342,7 +342,7 @@ autodiff invNormSq in x
 ```
 ```leanOutput invNormSqThm
 @invNormSq.arg_x.HasRevFDeriv_uncurried : ∀ {R Rs : Type} [inst : RealModelOps R Rs] {n : ℕ} [inst_1 : ToReal R]
-  [inst_2 : LawfulROps R] [inst_3 : LawfulTensorRingOps Rs R],
+  [inst_2 : LawfulROps R] [inst_3 : LawfulTensorRingOps Rs R] [LawfulTensorKernelOps Rs R],
   (∀ (x : R^[n]), x.dot x ≠ 0) → HasRevFDeriv R (fun p => invNormSq p) fun p => invNormSq.revDeriv p
 ```
 

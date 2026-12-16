@@ -55,11 +55,12 @@ called `LeanAD`; never call the library LeanAD in the text.
 
 ## The generic scalar binder
 
-Code generic in the scalar is written `{R Rs : Type} [RealModelOps R Rs] [TensorKernelOps Rs R]`. The second
-instance is needed whenever the code maps kernels (`map`, `zipWith`, `mapSum`, `maxEntry`, …). It is **expected
-to be temporary**: the goal is full specialization of kernel-generic code from `main`, which Lean cannot enforce
-yet. The chapter "Generic Code" (tag `generic-code`) explains this once. Other chapters use the binder and link
-there.
+Code generic in the scalar is written `{R Rs : Type} [RealModelOps R Rs]`, also when it maps kernels (`map`,
+`zipWith`, `mapSum`, `maxEntry`, …): since NumLean's host JIT (December 2026) `TensorKernelOps Rs R` is a parent
+of `RealModelOps`, and `LawfulTensorKernelOps Rs R` one of `LawfulRealModelOps`. Never write the old second binder
+`[TensorKernelOps Rs R]` (it triggers the `overlappingInstances` linter). The chapter "Generic Code" (tag
+`generic-code`) explains this once. Other chapters use the binder and link there. Norms are written `‖x‖₂` and
+`‖x‖₂²` (NumLean's notation for `RNorm.rnorm`, `RNorm.rnormSq`), never `RNorm.rnorm x` in code.
 
 ## Verso
 

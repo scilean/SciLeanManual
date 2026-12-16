@@ -150,7 +150,7 @@ def oscEnergy (z : Float64 × Float64) : Float64 :=
 /-- The distance of `z` from the exact state at `t`. -/
 def oscErr (t : Float64) (z : Float64 × Float64) :
     Float64 :=
-  RNorm.rnorm (z - (ROps.cos t, -ROps.sin t))
+  ‖z - (ROps.cos t, -ROps.sin t)‖₂
 ```
 
 The type of `osc` is spelled out: from `gradEnergy 1 1` alone, Lean picks the scalar `ℤ`. A pair

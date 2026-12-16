@@ -109,7 +109,7 @@ tag := "parameter-ode-stepper"
 The classical Runge–Kutta method, the `rk4` of {ref "ode-methods"}[Methods and fixed steps],
 written out for $`q' = p`, $`p' = -k q` and run for `n` equal steps. The program is generic in the
 scalar ({ref "generic-code"}[Generic code]). The state $`(q, p)` is one mutable variable of type
-`R × R`; {ref "parameter-ode-two"}[Two mutable variables] below says why:
+`R × R`; {ref "parameter-ode-two"}[Two mutable variables] below shows the form with two:
 
 ```lean
 section Generic
@@ -181,7 +181,7 @@ def oscRK4Grad (k T : R) (n : Nat) : R :=
 tag := "parameter-ode-two"
 %%%
 
-{ref "ad-tensors-loops-loops"}[Loops] allows two mutable variables, and a short body with $`q`
+{ref "ad-tensors-loops-loops"}[Loops] allows two mutable variables, and a body with $`q`
 and $`p` as two variables is differentiated in reverse mode. The symplectic Euler method:
 
 ```lean
@@ -200,7 +200,7 @@ def oscEulerGrad (k T : R) (n : Nat) : R :=
   ∇! (k' := k), oscEuler k' T n
 ```
 
-The RK4 body of `oscRK4` with the same two variables is not:
+The RK4 body of `oscRK4` with the same two variables is differentiated as well:
 
 ```lean
 @[ad_inline]
@@ -223,16 +223,19 @@ def oscRK4Two (k T : R) (n : Nat) : R := Id.run do
     p := p + h / 6 * (a₁ + 2 * a₂ + 2 * a₃ + a₄)
   return q
 ```
-```lean +error (name := twoVars)
+```lean
 def oscRK4TwoGrad (k T : R) (n : Nat) : R :=
   ∇! (k' := k), oscRK4Two k' T n
 ```
+```lean (name := twoVarsEval)
+#eval oscRK4TwoGrad (4 : Float64) 1 100
+```
+```leanOutput twoVarsEval
+-0.227324
+```
 
-The message runs to several screens: it repeats the loop body once per `let`. Its last line is
-`data_synth: failed to synthesize NormedAddCommGroup (…)`, where `…` is a nested product of `R`s,
-the values in scope at the last `let`. The two variables are stored as an `MProd R R`, which is
-part of that product. With the state as one `R × R`, as in
-`oscRK4`, the same body goes through. Forward mode differentiates both forms.
+The two variables are stored as an `MProd R R`; the result is the one of `oscRK4`, whose state is
+one `R × R`. Forward mode differentiates both forms too.
 
 ## A Step Function
 %%%
@@ -575,10 +578,8 @@ tag := "parameter-ode-missing"
 - There is no adjoint method. For many parameters, reverse mode through the loop stores a closure
   per step, and memory grows with `n` ({ref "ad-tensors-loops-loops"}[Loops]); no checkpointing
   bounds it.
-- In reverse mode, a loop with two mutable variables fails on the ten `let`s of an RK4 step
-  (shorter bodies go through), and a step function's `@[autodiff]` rule must include every argument
-  the loop body captures, the step size included
-  ({ref "parameter-ode-two"}[Two mutable variables], {ref "parameter-ode-step"}[A step function]).
+- In reverse mode, a step function's `@[autodiff]` rule must include every argument the loop body
+  captures, the step size included ({ref "parameter-ode-step"}[A step function]).
 
 ```lean -show
 end ParameterODEChapter

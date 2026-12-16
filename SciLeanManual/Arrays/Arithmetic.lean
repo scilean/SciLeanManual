@@ -150,7 +150,7 @@ could not synthesize default value for parameter 'hk' using tactics
 ```leanOutput mapIf
 compile_map: unsupported term
   if vars 0 < 0 then 0 else vars 0
-Supported: the input variables, numeric literals, captured scalars (parameters), `+`, `-`, `*`, `/`, unary `-`, `ROps.abs`, `ROps.sqrt`, `ROps.exp`, `ROps.log`, `ROps.sin`, `ROps.cos`, `ROps.min` and `ROps.max`.
+Supported: the input variables, numeric literals, captured scalars (parameters), `+`, `-`, `*`, `/`, unary `-`, `ROps.abs`, `ROps.sqrt`, `ROps.exp`, `ROps.log`, `ROps.sin`, `ROps.cos`, `ROps.min`, `ROps.max` and `x ^ n` (a literal `n : Nat`).
 ```
 
 Often the branch has a supported form, here `ROps.max`. Otherwise `⊞ i => …` takes any body, at
@@ -284,12 +284,13 @@ NaN
 tag := "arithmetic-norms"
 %%%
 
-The Euclidean norm of a tensor is `RNorm.rnorm x`, the square root of `⟪x, x⟫`. At `ℝ` it is
+The Euclidean norm of a tensor is `‖x‖₂` (`RNorm.rnorm x`), the square root of `⟪x, x⟫`, and its
+square is `‖x‖₂²` (`RNorm.rnormSq x`), one `dot` without the root. At `ℝ` the norm is
 Mathlib's norm:
 
 ```lean
 example {n : Nat} (x : ℝ^[n]) :
-    RNorm.rnorm x = ‖x‖ := by
+    ‖x‖₂ = ‖x‖ := by
   simp [LawfulRNormInner.rnorm_eq_norm₂ (𝕜 := ℝ),
     norm₂_eq_norm]
 ```
@@ -297,7 +298,7 @@ example {n : Nat} (x : ℝ^[n]) :
 At `Float64` the norm is a `Float64`:
 
 ```lean (name := rnorm)
-#eval (RNorm.rnorm x : Float64)
+#eval (‖x‖₂ : Float64)
 ```
 ```leanOutput rnorm
 3.741657
@@ -317,7 +318,7 @@ Hint: Type class instance resolution failures can be inspected with the `set_opt
 ```
 
 `norm₂ ℝ x` is the same Euclidean norm, defined from any `Inner ℝ` for statements; it is not
-computable. Other norms (maximum, `ℓ¹`) are reductions: `v.mapMax ROps.abs` and
+computable, and `LawfulRNormInner.rnorm_eq_norm₂` links it to `‖x‖₂`. Other norms (maximum, `ℓ¹`) are reductions: `v.mapMax ROps.abs` and
 `v.mapSum ROps.abs`.
 
 # Matrix Products
@@ -446,7 +447,7 @@ system:
 ```lean
 def residual {n m : Nat} (A : Float64^[n, m])
     (b : Float64^[n]) (v : Float64^[m]) : Float64 :=
-  RNorm.rnorm (A *ᵥ v - b)
+  ‖A *ᵥ v - b‖₂
 ```
 ```lean (name := residualEval)
 #eval residual A ⊞[14.0, 30] x

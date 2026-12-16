@@ -87,17 +87,15 @@ model. A program and its theorems take the binders
 ```lean
 section
 variable {R Rs : Type} [RealModelOps R Rs]
-  [TensorKernelOps Rs R]
 variable [ToReal R] [LawfulRealModelOps R]
-  [LawfulTensorKernelOps Rs R]
 end
 ```
 
-The first `variable` is the program's binder from {ref "generic-code"}[Generic code];
-{name}`TensorKernelOps` is needed when the program maps kernels (`map`, `zipWith`, `mapSum`, …).
-The second is what a theorem adds. {name}`LawfulTensorKernelOps` fixes the order of the kernel
-loops. It has instances at every storage, the float buffers included, because the order of a loop
-is not a property of exact arithmetic.
+The first `variable` is the program's binder from {ref "generic-code"}[Generic code]; it also
+covers programs that map kernels (`map`, `zipWith`, `mapSum`, …). The second is what a theorem
+adds. The bundle contains {name}`LawfulTensorKernelOps`, which fixes the order of the kernel
+loops. That class has instances at every storage, the float buffers included, because the order
+of a loop is not a property of exact arithmetic.
 
 # Tensors as Euclidean Vectors and Matrices
 %%%
@@ -134,7 +132,7 @@ NumLean.Tensor.Lemmas.norm_toRn.{u, v} {X : Type u} {I : Type v} {Ks K : Type} {
 {name}`Tensor.Lemmas.toRn_add`, {name}`Tensor.Lemmas.toRn_sub` and {name}`Tensor.Lemmas.toRn_smul`
 are `simp` lemmas: `(a • x).toRn = toReal a • x.toRn`, and so on. The `‖x‖` in
 {name}`Tensor.Lemmas.norm_toRn` is the norm of the tensor itself. Over a lawful scalar the tensors are a Mathlib normed group, with
-`‖x‖ = toReal (rnorm x)`; over `Float64` they are not ({ref "arithmetic-norms"}[Norms]).
+`‖x‖ = toReal ‖x‖₂`; over `Float64` they are not ({ref "arithmetic-norms"}[Norms]).
 
 {name}`Tensor.Lemmas.toRn_injective` says that `toRn` is injective. An equation between two tensors
 is therefore proved in `EuclideanSpace`, where Mathlib's inner-product lemmas and the `module`
@@ -227,8 +225,7 @@ def reflect {R Rs : Type} [RealModelOps R Rs] {n : Nat}
   x - (2 * nrm.dot x) • nrm
 ```
 
-It uses `dot`, `•` and `-`, which belong to the model. It maps no kernel, so it does not need
-{name}`TensorKernelOps`. At `Float64`:
+It uses `dot`, `•` and `-`, which belong to the model, and maps no kernel. At `Float64`:
 
 ```lean
 def nrm : Float64^[3] := ⊞[1.0, 2, 2].map (· / 3)
@@ -324,7 +321,7 @@ reflecting twice does not return `x`. The differences, in units of `ROps.machine
 `Float64`), are:
 
 ```lean (name := twiceNorm)
-#eval (RNorm.rnorm nrm : Float64) == 1
+#eval (‖nrm‖₂ : Float64) == 1
 ```
 ```leanOutput twiceNorm
 true
@@ -350,29 +347,28 @@ shows the form: its constants are named by `let`, and the exact norm is `‖toRn
 NumLean.Tensor.Lemmas.rnorm_error_le.{u, v} {X : Type u} {I : Type v} {Ks R : Type} {nX nI : ℕ}
   [HasDefaultFlatRepr X Ks] [ArrayType Ks R] [HasDefaultFlatRepr R Ks] [HasFlatRepr X Ks nX] [IndexType I nI] [ROps R]
   [ToReal R] [TensorRingOps Ks R] [LawfulRoundingROps R] [LawfulRoundingTensorRingOps Ks R] (x : X^[I])
-  (hfin : ROps.IsFinite (RNorm.rnorm x)) (hn : Rounding.GammaValid (unitRoundoff R) (nI * nX)) :
+  (hfin : ROps.IsFinite ‖x‖₂) (hn : Rounding.GammaValid (unitRoundoff R) (nI * nX)) :
   have N := nI * nX;
   have u := unitRoundoff R;
   have η := underflowBound R;
   have γ := Rounding.gamma u N;
   have D := 2 * Rounding.loopUnderflow u η N;
-  |toReal (RNorm.rnorm x) - ‖x.toRn‖| ≤ ((1 + u) * (1 + 2 * γ) - 1) * ‖x.toRn‖ + (1 + u) * √D + η
+  |toReal ‖x‖₂ - ‖x.toRn‖| ≤ ((1 + u) * (1 + 2 * γ) - 1) * ‖x.toRn‖ + (1 + u) * √D + η
 ```
 
 Such bounds are the subject of {ref "finite-precision"}[Finite precision]. A float fact may say only
 what holds for every IEEE evaluation order, with or without `fma`. Some operations are exact on
 floats, and then the exact statement survives under a finiteness hypothesis. The absolute value is
-one; here it is mapped over a tensor, so the program takes {name}`TensorKernelOps` and the theorem
-{name}`LawfulTensorKernelOps`:
+one; here it is mapped over a tensor, so the theorem takes the kernel law
+{name}`LawfulTensorKernelOps` on its own:
 
 ```lean
 def absEntries {R Rs : Type} [RealModelOps R Rs]
-    [TensorKernelOps Rs R] {n : Nat} (x : R^[n]) : R^[n] :=
+    {n : Nat} (x : R^[n]) : R^[n] :=
   x.map ROps.abs
 
 theorem toRealVec_absEntries {R Rs : Type}
-    [RealModelOps R Rs] [TensorKernelOps Rs R]
-    [LawfulTensorKernelOps Rs R]
+    [RealModelOps R Rs] [LawfulTensorKernelOps Rs R]
     [ToReal R] [LawfulRoundingROps R] {n : Nat} (x : R^[n])
     (hx : ∀ i : Fin n, ROps.IsFinite x[i]) :
     (absEntries x).toRealVec = |x.toRealVec| := by

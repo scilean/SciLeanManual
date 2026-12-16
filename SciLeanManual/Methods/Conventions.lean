@@ -376,21 +376,22 @@ true
 [3.000000]
 ```
 
-## `rnorm`, Not `‖·‖`
+## `‖·‖₂`, Not `‖·‖`
 %%%
 tag := "conventions-rnorm"
 %%%
 
-Every norm a SciLean algorithm computes is `RNorm.rnorm`, the Euclidean norm of the state. Every
-norm statement on a general `X` is in `RNorm.rnorm` or `norm₂ ℝ x = √⟪x, x⟫`. Mathlib's `‖·‖` is
+Every norm a SciLean algorithm computes is `‖x‖₂` (`RNorm.rnorm`), the Euclidean norm of the
+state, and every squared norm is `‖x‖₂²` (`RNorm.rnormSq`). Every norm statement on a general `X`
+is in `‖x‖₂`, with `LawfulRNorm` or `LawfulRNormInner` linking it to the laws. Mathlib's `‖·‖` is
 not used for states, because on a product it is the maximum norm
-({ref "generic-code-products"}[Product states]). The pair `(3, 4)` has `rnorm` 5:
+({ref "generic-code-products"}[Product states]). The pair `(3, 4)` has `‖·‖₂` 5:
 
 ```lean
 def pair : Float64^[1] × Float64^[1] := (⊞[3.0], ⊞[4.0])
 ```
 ```lean (name := rnormPair)
-#eval (RNorm.rnorm pair : Float64)
+#eval (‖pair‖₂ : Float64)
 ```
 ```leanOutput rnormPair
 5.000000
@@ -403,7 +404,7 @@ example : ‖((3 : ℝ), (4 : ℝ))‖ = 4 := by
   simp [Prod.norm_def]; norm_num
 ```
 
-A stopping test `rnorm g ≤ gtol` and a theorem in `‖g‖` would bound different numbers. For the
+A stopping test `‖g‖₂ ≤ gtol` and a theorem in `‖g‖` would bound different numbers. For the
 same reason `X` is never an `InnerProductSpace` in SciLean's statements. A `Normed…` argument
 supplies only the topology, for continuity, derivatives and integrals. Statements at a fixed type
 (`ℝ`, `ℝ^[I]`, `ℝ^[I, J]`) use `‖·‖`, which is the Euclidean norm there.
@@ -431,11 +432,11 @@ spec files are named after them:
 *
   * `Lawful`
   * `[AddCommGroup X] [Module ℝ X] [LawfulAxpy ℝ X]`, and `[LawfulRNorm X]` for error bounds
-  * the formulas of an algorithm, error bounds in `rnorm`
+  * the formulas of an algorithm, error bounds in `‖·‖₂`
 *
   * `Krylov`
-  * a normed space with `[Inner ℝ X] [AdjointSpace ℝ X]`
-  * Krylov methods and optimization rates, in `norm₂ ℝ`
+  * a normed space with `[Inner ℝ X] [AdjointSpace ℝ X]`, and `[RNorm X ℝ] [LawfulRNormInner ℝ X]`
+  * Krylov methods and optimization rates, in `‖·‖₂`
 :::
 
 `ℝ^[I]` satisfies every level. The `Lawful…` classes are separate from the operations because
@@ -467,7 +468,7 @@ Roots.brent_converged : ∀ (f : ℝ → ℝ) (a b : ℝ) (cfg : Roots.Config �
 The hypothesis `(Roots.brent f a b cfg).status = .converged` is the status check of
 {ref "conventions-results"}[Options and outcomes], as a premise. Without it the theorem says
 nothing: after `maxIter` Brent's point is not covered. {name}`Optim.minimize` has the same form,
-with the gradient bounded in `norm₂`:
+with the gradient bounded in `‖·‖₂`:
 
 ```lean (name := minimizeConverged)
 #check @Optim.minimize_converged
@@ -479,7 +480,7 @@ with the gradient bounded in `norm₂`:
   cfg.ftol = 0 →
     cfg.xtol = 0 →
       (Optim.minimize fg x0 method cfg).status = Optim.Status.converged →
-        norm₂ ℝ (fg (Optim.minimize fg x0 method cfg).x).2 ≤ cfg.gtol
+        ‖(fg (Optim.minimize fg x0 method cfg).x).2‖₂ ≤ cfg.gtol
 ```
 
 ## Textbook-Equality Theorems
@@ -522,7 +523,7 @@ Roots.bisection_error_le : ∀ (f : ℝ → ℝ) (a b : ℝ) (cfg : Roots.Config
           f x = 0 ∧ |(Roots.bisection f a b cfg).x - x| ≤ (b - a) / 2 ^ ((Roots.bisection f a b cfg).iterations + 1)
 ```
 
-Error bounds on a general state are in `rnorm`, as in `ODE.solveFixed_error_le`, the `O(hᵖ)`
+Error bounds on a general state are in `‖·‖₂`, as in `ODE.solveFixed_error_le`, the `O(hᵖ)`
 global error of a fixed-step Runge–Kutta method. Their hypotheses state the regularity of the
 problem (a solution, a Lipschitz constant, a bound on the local error), and the theorem makes no
 claim when they fail.

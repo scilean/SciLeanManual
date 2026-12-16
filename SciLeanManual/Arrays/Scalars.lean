@@ -243,7 +243,7 @@ could not synthesize default value for parameter 'hk' using tactics
 ```leanOutput cxMapReal
 compile_map: unsupported term
   vars 0 * 2
-Supported: the input variables, numeric literals, captured scalars (parameters), `+`, `-`, `*`, `/`, unary `-`, `ROps.abs`, `ROps.sqrt`, `ROps.exp`, `ROps.log`, `ROps.sin`, `ROps.cos`, `ROps.min` and `ROps.max`.
+Supported: the input variables, numeric literals, captured scalars (parameters), `+`, `-`, `*`, `/`, unary `-`, `ROps.abs`, `ROps.sqrt`, `ROps.exp`, `ROps.log`, `ROps.sin`, `ROps.cos`, `ROps.min`, `ROps.max` and `x ^ n` (a literal `n : Nat`).
 ```
 
 Complex tensors have the same operations with a `c` prefix: {name}`Tensor.cmap`,
@@ -281,7 +281,7 @@ could not synthesize default value for parameter 'hk' using tactics
 ```leanOutput cxMapExp
 compile_map: unsupported complex term
   RCOps.cexp (vars 0)
-Supported: the input variables, numeric literals, captured scalars (parameters), `+`, `-`, `*`, `/`, unary `-`, `star`, `RCOps.make`, `RCOps.re`, `RCOps.im`, `RCOps.cabs`, `ROps.abs`, `ROps.sqrt`, `ROps.exp`, `ROps.log`, `ROps.sin`, `ROps.cos`, `ROps.min` and `ROps.max`.
+Supported: the input variables, numeric literals, captured scalars (parameters), `+`, `-`, `*`, `/`, unary `-`, `star`, `RCOps.make`, `RCOps.re`, `RCOps.im`, `RCOps.cabs`, `ROps.abs`, `ROps.sqrt`, `ROps.exp`, `ROps.log`, `ROps.sin`, `ROps.cos`, `ROps.min`, `ROps.max` and `x ^ n` (a literal `n : Nat`).
 ```
 
 The workaround is a tensor built from a function, without a kernel:
@@ -296,7 +296,7 @@ The workaround is a tensor built from a function, without a kernel:
 The norm and the inner product of a complex tensor are the Hermitian ones:
 
 ```lean (name := cxNorm)
-#eval ((RNorm.rnorm zs : Float64), inner Complex64 zs zs)
+#eval ((‖zs‖₂ : Float64), inner Complex64 zs zs)
 ```
 ```leanOutput cxNorm
 (5.567764, ⟨31.000000, 0.000000⟩)
@@ -340,7 +340,7 @@ extending the one before:
 - {name}`FieldOps` `K`: `+`, `-`, `*`, `/`, `⁻¹`, `0`, `1`, numerals, decimal literals and casts
   from `ℕ`, `ℤ` and `ℚ`.
 - {name}`RCOps` `R K`, a real or complex scalar `K` over its real scalar `R`: in addition the norm
-  `RNorm.rnorm : K → R`, the real action `•`, `star`, `==`, the parts `make`, `re`, `im` and `I`,
+  `‖z‖₂ : R` and its square `‖z‖₂²` (class `RNorm K R`), the real action `•`, `star`, `==`, the parts `make`, `re`, `im` and `I`,
   and the complex functions `cexp` … `ctanh`, `cabs`, `carg`.
 - {name}`ROps` `R`, a real scalar: in addition the order `≤` and `<`, `exp`, `log`, `sqrt`, `pow`,
   `fma`, the trigonometric and hyperbolic functions and their inverses, `atan2`, `exp2`, `log2`,
@@ -453,7 +453,8 @@ tag := "scalars-models"
 
 A tensor needs a storage as well as a scalar. {name}`RealModelOps` `R Rs` bundles the real scalar
 `R` with its storage `Rs`: `ROps R`, the storage operations, the tensor ring operations (`+`, `•`,
-`dot`, `*ᵥ`, …) and `Axpy R R`. The storage is an `outParam`, found from `R`:
+`dot`, `*ᵥ`, …), the element-wise kernels (`map`, `zipWith`, `mapSum`, `maxEntry`, …) and
+`Axpy R R`. The storage is an `outParam`, found from `R`:
 
 ```lean (name := realModel)
 #synth RealModelOps Float64 _
@@ -474,9 +475,8 @@ The instances are `Float64` with `Buffer Float64`, `Float32` with `Buffer Float3
 inferInstance : ComplexModelOps Float32 Complex32 (Buffer Complex32)
 ```
 
-The element-wise kernels (`map`, `zipWith`, `mapSum`, `maxEntry`) are not in the bundles. Code
-generic in the scalar that maps kernels takes `[TensorKernelOps Rs R]` next to
-`[RealModelOps R Rs]`. Why, and how such code is written, is the subject of
+The complex kernels (`cmap`, `czipWith`, …) are not in the complex bundle; a generic instance
+provides them for every storage. How code generic in the scalar is written is the subject of
 {ref "generic-code"}[Generic code].
 
 There is no instance `ComplexModelOps R R Rs`: a real scalar is not a complex model.

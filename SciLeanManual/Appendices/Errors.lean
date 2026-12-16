@@ -199,23 +199,7 @@ after `⊢` says which bound is missing:
 tag := "errors-instances"
 %%%
 
-Generic code that maps a kernel needs `TensorKernelOps`, which `RealModelOps` does not provide:
-
-```lean +error (name := noKernel)
-def scaleNo {R Rs : Type} [RealModelOps R Rs] {n : Nat}
-    (c : R) (x : R^[n]) : R^[n] :=
-  x.map fun v => c * v
-```
-```leanOutput noKernel
-failed to synthesize instance of type class
-  TensorKernelOps Rs R
-
-Hint: Type class instance resolution failures can be inspected with the `set_option trace.Meta.synthInstance true` command.
-```
-
-The fix is the second binder, `{R Rs : Type} [RealModelOps R Rs] [TensorKernelOps Rs R]`. The
-binder is expected to be temporary ({ref "generic-code-kernels"}[Kernels need a second binder]).
-Other missing instances mark something the library does not offer:
+A missing instance usually marks something the library does not offer:
 
 :::table +header
 *
@@ -240,7 +224,7 @@ Other missing instances mark something the library does not offer:
   * {ref "finite-precision-elementary"}[Elementary functions]
 *
   * `Norm (Float64^[3])`
-  * `‖x‖` has values in ℝ. The computed norm is `RNorm.rnorm x`.
+  * `‖x‖` has values in ℝ. The computed norm is `‖x‖₂`.
   * {ref "arithmetic-norms"}[Norms]
 *
   * `HAdd (Float32^[2]) (Float64^[2]) ?m`
@@ -295,7 +279,7 @@ could not synthesize default value for parameter 'hk' using tactics
 ```leanOutput mapIf
 compile_map: unsupported term
   if vars 0 < 0 then 0 else vars 0
-Supported: the input variables, numeric literals, captured scalars (parameters), `+`, `-`, `*`, `/`, unary `-`, `ROps.abs`, `ROps.sqrt`, `ROps.exp`, `ROps.log`, `ROps.sin`, `ROps.cos`, `ROps.min` and `ROps.max`.
+Supported: the input variables, numeric literals, captured scalars (parameters), `+`, `-`, `*`, `/`, unary `-`, `ROps.abs`, `ROps.sqrt`, `ROps.exp`, `ROps.log`, `ROps.sin`, `ROps.cos`, `ROps.min`, `ROps.max` and `x ^ n` (a literal `n : Nat`).
 ```
 
 The second message lists what is supported. The fixes: a supported form (here
@@ -405,7 +389,7 @@ tried and why it failed:
   * `R` has only its operations. Compute with `∇!`; for a statement add `[ToReal R] [LawfulRealModelOps R]`.
   * {ref "derivatives-generic"}[Generic code]
 *
-  * `no rule for @Tensor.mapSum among the rules of …` (also `sum`, `map`, `zipWith`, `RNorm.rnorm`)
+  * `no rule for @Tensor.mapSum among the rules of …` (also `sum`, `map`, `zipWith`)
   * Library operations without a rule. Rewrite with operations that have one, such as `dot`.
   * {ref "computing-derivatives-unknown"}[Unknown functions]
 *
@@ -438,7 +422,7 @@ tried and why it failed:
   * {ref "own-functions-side"}[Side conditions], {ref "ad-tensors-loops-side"}[Side conditions]
 *
   * `the side condition LawfulTensorKernelOps Rs R was not discharged`
-  * Add `[LawfulTensorKernelOps Rs R]` to the `assuming` list.
+  * The `assuming` list lacks the kernel law. Assume the bundle `[LawfulRealModelOps R]`, which contains it, or write `assuming lawful R`.
   * {ref "computing-derivatives-kernels"}[Kernels]
 *
   * `assuming: the result depends on the assumptions`, alone
@@ -468,10 +452,6 @@ tried and why it failed:
   * `autodiff: the named argument p : Particle (R^[3]) R is not a module over the scalar R`
   * Structure arguments are not supported. Mark the function `@[ad_inline]`.
   * {ref "ad-structures-limits"}[Structure limits]
-*
-  * `(kernel) type checker does not support loose bound variables`
-  * `@[autodiff]` on nested calls such as `sq (sq x)`. Name the inner call with a `let`.
-  * {ref "ad-limits-opaque"}[Opaque functions]
 *
   * `environment already contains _proof_7 from …`, on import
   * Two modules use the command `autodiff f in x`, whose auxiliary names are global. Use the attribute `@[autodiff x]`.

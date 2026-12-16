@@ -331,7 +331,8 @@ revFDeriv ℝ (fun x => g x) a : ℝ × (ℝ → ℝ)
 ```
 
 ```lean
-example : <∂ g a = (g a, _root_.adjoint ℝ (fderiv ℝ g a)) :=
+example :
+    <∂ g a = (g a, NumLean.adjoint ℝ (fderiv ℝ g a)) :=
   rfl
 ```
 

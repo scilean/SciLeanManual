@@ -173,25 +173,16 @@ def prod5' (ab : R × R) (c d e : R) : R :=
   ab.1 * ab.2 * c * d * e
 ```
 
-A primitive applied directly to the result of a primitive fails inside `autodiff`, here `sq (sq x)`:
+A primitive applied to the result of a primitive is differentiated, here `sq (sq x)`, and so is the
+same function with the inner call named by a `let`:
 
 ```lean
 @[autodiff x]
 def sq (x : R) : R := x * x
-```
-```lean +error (name := nested)
+
 @[autodiff x]
 def quart (x : R) : R := sq (sq x)
-```
-```leanOutput nested
-failed to transform
-  revFDerivUpdate R fun p => sq (sq p)
-(kernel) type checker does not support loose bound variables, replace them with free variables before invoking it
-```
 
-Naming the inner call with a `let` avoids it:
-
-```lean
 @[autodiff x]
 def quart' (x : R) : R := let y := sq x; sq y
 ```
@@ -202,12 +193,13 @@ tag := "ad-limits-tensors"
 %%%
 
 The rules cover `+`, `-`, `•`, `dot`, `*ᵥ`, reads `x[i]`, `⊞ i => …`, `replicate`, `set`,
-`logSumExp` and `for_all_fast` loops ({ref "ad-tensors-loops"}[Tensors, loops and side conditions]).
+`logSumExp`, the norms `‖x‖₂²` and `‖x‖₂` (the latter with the side condition that its argument is
+never `0`, so `ROps.sqrt (‖x‖₂² + ε)` in practice) and
+`for_all_fast` loops ({ref "ad-tensors-loops"}[Tensors, loops and side conditions]).
 These operations have no rule:
 
 - `sum`, `mapSum`, `map`, `zipWith`: write a sum as a `dot` with `replicate 1`, a map as
   `⊞ i => f x[i]`.
-- `RNorm.rnorm`: write `ROps.sqrt (x.dot x)`, with its side condition `x.dot x ≠ 0`.
 - `maxEntry`: no workaround.
 - `transpose`: index over the pair, as below.
 - `reshape`: the rule exists, but its side condition (`n * n = n * n` for `h(n * n)`) is not
