@@ -86,9 +86,8 @@ The scalar operations under `⊞` and around the tensor operations have rules to
 `/`, `⁻¹`, `^ n`, `ROps.exp`, `ROps.log`, `ROps.sqrt`, `ROps.sin`, `ROps.cos` and `ROps.tanh`.
 Reads and writes take any index type.
 
-`sumExp` and `logSumExp` map kernels. Their rules need the kernel law, which `assuming lawful R`
-assumes with the bundle ({ref "computing-derivatives-kernels"}[Kernel operations]). Every
-operation here needs only `[RealModelOps R Rs]`:
+`sumExp` and `logSumExp` map kernels ({ref "computing-derivatives-kernels"}[Kernel operations]).
+Every operation here needs only `[RealModelOps R Rs]`:
 
 ```lean
 section Rules

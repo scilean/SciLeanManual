@@ -284,12 +284,22 @@ def gradSq {n : Nat}
 ```
 ```leanOutput noRuleMapSum
 failed to transform
-  revFDeriv R fun x' => Tensor.mapSum (fun t => t * t) x' ⋯
+  revFDeriv R fun x' =>
+    Tensor.mapSum (fun t => t * t) x' fun x =>
+      {
+        toOfFn :=
+          { kernel := gradSq.ofFnK_1, params := (↑n, ()), ins := (KernelLang.AnyBuf.ofTensor (KernelLang.flatT x), ()),
+            evalAt_eq := ⋯ } }
 data_synth: no rule for @Tensor.mapSum among the rules of NumLeanAD.HasRevFDerivUpdate, in
-  Tensor.mapSum (fun t => t * t) x' ⋯
+  Tensor.mapSum (fun t => t * t) x' fun x =>
+    {
+      toOfFn :=
+        { kernel := gradSq.ofFnK_1, params := (↑n, PUnit.unit),
+          ins := (KernelLang.AnyBuf.ofTensor (KernelLang.flatT x), PUnit.unit), evalAt_eq := ⋯ } }
 ```
 
-A sum of squares is written with `dot`, which has a rule:
+The record in the message is the kernel of the map ({ref "performance-maps"}[Compiled maps]). A sum of
+squares is written with `dot`, which has a rule:
 
 ```lean
 def gradSumSq {n : Nat} (x : R^[n]) : R^[n] :=
@@ -487,10 +497,9 @@ of the exact model, evaluated in floating point.
 tag := "computing-derivatives-kernels"
 %%%
 
-`logSumExp` maps a kernel ({ref "generic-code-kernels"}[Kernels in generic code]). Its rule needs
-the law that the kernels compute their specification, `LawfulTensorKernelOps Rs R`. The bundle
-`LawfulRealModelOps R` contains it, so `assuming lawful R` assumes it, and the code takes no
-binder beyond the model:
+`logSumExp` maps a kernel ({ref "generic-code-kernels"}[Kernels in generic code]), and it has a rule.
+The rule needs no law beyond those of the scalar and the tensor operations, since every backend
+proves that its launches compute the kernel. The code takes no binder beyond the model:
 
 ```lean
 end Generic
@@ -525,24 +534,6 @@ def gradLseLong {n : Nat} (x : R^[n + 1]) : R^[n + 1] :=
 example {n : Nat} (x : R^[n + 1]) :
     gradLseLong x = gradLse x :=
   rfl
-```
-
-With only the scalar and ring laws in place of the bundle, the rule of `logSumExp` does not apply:
-
-```lean +error (name := noKernelLaw)
-def gradLseNo {n : Nat} (x : R^[n + 1]) : R^[n + 1] :=
-  assuming [ToReal R] [LawfulROps R]
-      [LawfulTensorRingOps Rs R]
-      (_ : RCLike R := rclikeOfOps R) in
-    (∇ (x' := x), x'.logSumExp)
-  rewrite_by autodiff
-```
-```leanOutput noKernelLaw
-failed to transform
-  revFDeriv R fun x' => x'.logSumExp
-data_synth: no rule of NumLeanAD.HasRevFDerivUpdate applies to
-  x'.logSumExp
-  NumLeanAD.Tensor.logSumExp.arg_x.HasRevFDerivUpdate_rule: the side condition LawfulTensorKernelOps Rs R was not discharged (prove it with `(disch := tac)`, or set `data_synth.sorrySides` to close it with `sorry`)
 ```
 
 At `Float64` the program is `softmax`, and it agrees with central differences of `logSumExp`:
