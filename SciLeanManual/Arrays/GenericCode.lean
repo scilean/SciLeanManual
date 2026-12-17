@@ -128,9 +128,9 @@ does, so the same `scale`, called with tensors on a GPU, runs there as one kerne
 A model must set the field: an instance of {name}`RealModelOps` without it does not compile.
 
 Code that does not run kernels at all and wants to say so can take the parts it uses
-(`[ROps R] [TensorRingOps Rs R]`), but a map then needs `[KernelOps R]` next to them. Next to
-`[RealModelOps R Rs]` such a binder is redundant: delete it. The binder
-`[TensorKernelOps Rs R]` of earlier versions no longer exists.
+(`[ROps R] [TensorRingOps Rs R]`), but a map then needs a family of small tensors and a backend next
+to them, `[SmallTensorOps R Rt] [KernelOps R]`. Next to `[RealModelOps R Rs]` such binders are
+redundant: delete them. The binder `[TensorKernelOps Rs R]` of earlier versions no longer exists.
 
 ## Where the Kernel Is Compiled
 %%%

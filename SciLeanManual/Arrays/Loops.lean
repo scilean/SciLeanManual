@@ -483,9 +483,9 @@ tag := "loops-vs-map"
 %%%
 
 A loop runs one scalar at a time, in the order written. A whole-tensor operation is one library
-call. At `Float64` and `Float32`, `sum`, `dot` and `*ᵥ` choose by size between NumLean's loops and
-kernels compiled to C; `map`, `zipWith` and `mapSum` run NumLean's loops, specialized to the
-function ({ref "performance"}[Performance]). A faster backend reaches every caller of an
+call. At `Float64` and `Float32`, the operations choose by size between a loop of NumLean and a
+kernel compiled to C, `sum`, `dot` and `*ᵥ` as well as `map`, `zipWith` and `mapSum`
+({ref "performance"}[Performance]). A faster backend reaches every caller of an
 operation, never a hand-written loop. Where an operation exists, use it. The matrix-vector loop
 above is `A *ᵥ v`:
 
