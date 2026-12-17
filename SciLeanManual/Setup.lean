@@ -137,17 +137,21 @@ shared library, `libNumLean_NumLean.so`, and loads it for every module that impo
 outside it. `#eval` in such a module then runs the same compiled kernels a program runs. Loading
 it adds about 2.5 s to the start of every importing file.
 
-NumLean has one C file of its own: the thread pool of its compiled kernels (`c/numlean_par.c`).
-Lake compiles it with the system C compiler `cc` and links it into NumLean's shared library and
-into every executable that imports NumLean. An executable of a downstream package needs nothing
-more in its lakefile:
+NumLean has two C files of its own: the thread pool of its compiled kernels (`c/numlean_par.c`) and
+the loader of the kernels that are compiled at run time (`c/numlean_jit.c`). Lake compiles them with
+the system C compiler `cc` and links them into NumLean's shared library and into every executable
+that imports NumLean. An executable of a downstream package needs nothing more in its lakefile:
 
 ```
 lean_exe mytool where
   root := `Main
 ```
 
-Large calls of compiled kernels run on this pool. The environment variable `NUMLEAN_THREADS` caps
+A program that maps a function of its own over a tensor of a few hundred entries compiles that kernel
+at its first call, with the `clang` of the Lean toolchain, and keeps it on disk.
+{ref "performance-jit"}[The JIT] has the settings, and the way to compile such kernels at build time.
+
+Large calls of compiled kernels run on the pool. The environment variable `NUMLEAN_THREADS` caps
 the threads of one call: unset, all performance cores the process may use; `1`, no thread is ever
 created. It is read once per process, and it changes the speed only, never a bit of a result.
 {ref "performance-threads"}[Performance] has the details.

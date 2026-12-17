@@ -253,11 +253,11 @@ output is checked at each build.
 *Trusted.* A Lean program that runs is trusted to execute Lean's semantics: the compiler, the C
 compiler, and core's agreement of `Float` operations with its model of IEEE arithmetic. The accuracy
 of the C library's elementary functions (`exp`, `sin`, …) is assumed, not proved. Beyond that,
-NumLean lists what it trusts in `NumLean/TRUSTED.md` of its repository, one paragraph per group,
+NumLean lists what it trusts in `docs/TRUSTED.md` of its repository, one paragraph per group,
 each with the docstring that states the assumption and the tests that pin it:
 
-- the C generated from a kernel computes the reference semantics of the kernel
-  (`Host.Compiled.trustedCall`);
+- the C generated from a kernel, compiled with a module or when the program runs, computes the
+  reference semantics of the kernel (`Host.Jit.launchWith`);
 - the pool of threads runs every group of a launch exactly once, so a parallel launch gives the
   sequential result;
 - the `USize` loops behind the generic tensor operations compute their logical definitions;
