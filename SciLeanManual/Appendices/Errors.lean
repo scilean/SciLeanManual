@@ -235,9 +235,9 @@ A missing instance usually marks something the library does not offer:
   * `DoubleDouble` has no notation. Use `DoubleDouble.add`, `mul`, `mulF`.
   * {ref "scalars-double-double"}[Double-double numbers]
 *
-  * `ROps Complex64` at `map`
-  * `map`, `zipWith`, `mapSum`, `mapMax` take real entries. Complex tensors have `cmap`, `czipWith`, ….
-  * {ref "scalars-complex-floats"}[Complex floats]
+  * `KernelElem K ?m` at `map`, in code generic in a complex `K`
+  * Add `[PairStorage R K Rs Ks] [ComplexPairMapArith R K]` to the model.
+  * {ref "class-map-kernels"}[Kernel classes]
 *
   * `ROps K` under `[FieldOps K]`
   * Real functions need `[ROps R]`.
@@ -265,67 +265,53 @@ A missing instance usually marks something the library does not offer:
 tag := "errors-compile-map"
 %%%
 
-`map`, `zipWith` and the complex `cmap` compile their lambda with the tactic `compile_map`, run as
-the default value of the parameter `hk`. A term outside its fixed set gives two messages, the
-generic one first:
+`map`, `zipWith`, `mapSum` and `mapMax` translate their lambda to a kernel with the tactic
+`compile_map`, run as the default value of the parameter `c`. A scalar function outside the kernel
+language gives two messages, the generic one first:
 
-```lean +error (name := mapIf)
-def relu (v : Float64^[3]) : Float64^[3] :=
-  v.map fun t => if t < 0 then 0 else t
+```lean +error (name := mapTan)
+def tanAll (v : Float64^[3]) : Float64^[3] :=
+  v.map fun t => ROps.tan t
 ```
-```leanOutput mapIf
-could not synthesize default value for parameter 'hk' using tactics
+```leanOutput mapTan
+could not synthesize default value for parameter 'c' using tactics
 ```
-```leanOutput mapIf
-compile_map: unsupported term
-  if vars 0 < 0 then 0 else vars 0
-Supported: the input variables, numeric literals, captured scalars (parameters), `+`, `-`, `*`, `/`, unary `-`, `ROps.abs`, `ROps.sqrt`, `ROps.exp`, `ROps.log`, `ROps.sin`, `ROps.cos`, `ROps.min`, `ROps.max` and `x ^ n` (a literal `n : Nat`).
+```leanOutput mapTan
+compile_ofFn: unsupported scalar term
+  Float.tan x✝[i]
+The body of the function may use: `let`, `if`/`dite`, `+ - * /`, unary `-`, `x ^ n` (a literal `n : Nat`), `ROps.exp`/`log`/`sqrt`/`sin`/`cos`/`tanh`/`abs`/`min`/`max`, numeric literals, reads `x[t]` of captured tensors of scalars, and on indices `Fin.val`, `Fin.succ`, `Fin.castSucc`, `Fin.mk`, pairs and their projections, natural numbers with `+ - * / %`, comparisons, `¬ ∧ ∨`, folds `Fin.foldl`, small tensors of literal shapes; closed subterms are computed by the caller. Other definitions are unfolded.
 ```
 
-The second message lists what is supported. The fixes: a supported form (here
-`ROps.max t 0`), the body written out instead of a call to another function, or `⊞ i => …`, which
-takes any body and compiles no kernel ({ref "arithmetic-map"}[Element-wise functions]). The complex
-form, `compile_map: unsupported complex term`, rejects `RCOps.cexp` and the other complex functions
-({ref "scalars-complex-floats"}[Complex floats]).
+The second message names the term and lists what is supported. It comes from `compile_ofFn`, the
+translator that `map` shares with `Tensor.ofFnK`. The fixes: a supported form (here
+`ROps.sin t / ROps.cos t`), or `⊞ i => …`, which takes any body and compiles no kernel
+({ref "arithmetic-map"}[Element-wise functions]). A complex map rejects `RCOps.cexp` and the other
+complex functions. At this pin its second message is `Unknown constant _inhabitedExprDummy`, which
+does not name the function ({ref "scalars-complex-floats"}[Complex floats]).
 
 # Native Code
 %%%
 tag := "errors-native"
 %%%
 
-These errors appear when a computation runs, not when it is elaborated. Each is
-`Could not find native implementation of external declaration '…'`, and the name in quotes tells
-the case:
+These errors appear when a computation runs, not when it is elaborated.
 
-:::table +header
-*
-  * Declaration named
-  * Meaning and fix
-  * Shown in
-*
-  * A NumLean name, such as `NumLean.FastLiterals.floatOfScientificFast`
-  * The file was checked with `lake env lean`, which loads no shared library. Use `lake lean`.
-  * {ref "setup-lake-lean"}[Checking a file]
-*
-  * `M.f.map_1.m1.cert64`
-  * `#eval` in the module that defines `f`, at a size where the compiled kernel of the map is used. The C exists only in the compiled module. Evaluate from an importing module or an executable, or use `mapSum`.
-  * {ref "performance-maps"}[Maps]
-*
-  * `_eval.map_1.m1.cert64`
-  * The same for a map written directly in `#eval`.
-  * {ref "performance-maps"}[Maps]
-*
-  * `M.k.cert64`, for `@[kernel_extern] def k`
-  * `#eval` of a compiled kernel in its own module. Launch it from a module that imports this one.
-  * {ref "kernel-language-compiled"}[Compiled code]
-:::
+`Could not find native implementation of external declaration '…'`, with a NumLean name such as
+`NumLean.FastLiterals.floatOfScientificFast`, means that the file was checked with `lake env lean`,
+which loads no shared library. Use `lake lean` ({ref "setup-lake-lean"}[Checking a file]).
 
-A kernel run by the interpreter of the kernel language (`ElemKernel.run`, or a compiled launch that
-falls back) stops the program above `semanticsSmall` ($`2^{16}`) work items. The message goes to
-standard error, and under `#eval` the `lean` process exits with code 1, so the module does not build.
-At this pin `lake lean` shows no message, only the failed exit. The fix is compiled code
-(`@[kernel_extern]` with `runHost`), or `NUMLEAN_ALLOW_SEMANTICS=1`, which lets the interpreter
-run, slowly ({ref "kernel-language-compiled"}[Compiled code]).
+A launch without compiled code runs the interpreter of the kernel language, and the interpreter
+stops the program above `semanticsSmall` ($`2^{16}`) work items. This happens to `Tensor.ofFnK` and
+`ElemKernel.run` with `NUMLEAN_JIT=off` or without a C compiler; a `map` runs its Lean loop instead.
+The message goes to standard error, and under `#eval` the `lean` process exits with code 1, so the
+module does not build. At this pin `lake lean` shows no message, only the failed exit. The fixes:
+
+* a C compiler at run time, and `NUMLEAN_JIT` unset. `NUMLEAN_JIT=warn` reports why a kernel was not
+  compiled ({ref "performance-jit"}[The JIT]);
+* `@[jit_precompile Float64]` on the declaration that launches, which compiles the kernel with its
+  module;
+* `NUMLEAN_ALLOW_SEMANTICS=1`, which lets the interpreter run, slowly
+  ({ref "kernel-language-compiled"}[Compiled code]).
 
 # Derivatives
 %%%
@@ -420,10 +406,6 @@ tried and why it failed:
   * `the side condition ∀ x, x.dot x ≠ 0 was not discharged`
   * Prove the condition as a lemma and pass `(disch := tac)`.
   * {ref "own-functions-side"}[Side conditions], {ref "ad-tensors-loops-side"}[Side conditions]
-*
-  * `the side condition LawfulTensorKernelOps Rs R was not discharged`
-  * The `assuming` list lacks the kernel law. Assume the bundle `[LawfulRealModelOps R]`, which contains it, or write `assuming lawful R`.
-  * {ref "computing-derivatives-kernels"}[Kernels]
 *
   * `assuming: the result depends on the assumptions`, alone
   * The derivative was not computed. Add `rewrite_by autodiff`.
