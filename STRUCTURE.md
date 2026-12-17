@@ -59,11 +59,11 @@ norms and inner products, generic `R`, and statements at ℝ.
     Source: NumLean `ai/notes/manual_finite_precision.md`.
 12. **Small tensors.** `SmallTensor` and when to use it (det, cross product, register-resident data).
 13. **Gather, scatter and sparse.** `Indirect`, `Lookup`, `Ragged`, sparse formats (COO, CSR/CSC).
-14. **Performance.** What makes a map fast (`MapExpr`, `compile_kernel`), threads, tuning tables, the
-    "kernels, not flat loops" rule. NumLeanOpenCL gets a pointer only.
+14. **Performance.** What makes a map fast (one launch above a floor, the JIT, `@[jit_precompile]`),
+    threads, tuning tables, the "kernels, not flat loops" rule. NumLeanOpenCL gets a pointer only.
 15. **The kernel language (brief).** One short chapter, a taste only: an element kernel with `kernel%`, a
     `kernel_fn` with `spec`/`impl`/`correct`, launching it on tensors, and how it reaches compiled C on the host
-    (`@[kernel_extern]`). Points to the grammar (`NumLean/Kernel/Notation/Syntax.lean`) and the examples
+    (the JIT, `kernel_precompile`). Points to the grammar (`NumLean/Kernel/Notation/Syntax.lean`) and the examples
     (`Tests/Kernel/Notation/Programs.lean`, `Tests/Kernel/Lib/Examples/`). NumLeanAD's AD of kernels
     (`NumLeanADKernel`) gets one sentence.
 
