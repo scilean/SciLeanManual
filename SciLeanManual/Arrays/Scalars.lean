@@ -226,33 +226,13 @@ def zs : Complex64^[3] :=
 ([1.000000,0.000000,3.000000], ([2.000000,-1.000000,4.000000], [(1.000000, 0.000000),(2.000000, 0.000000)]))
 ```
 
-`map`, `zipWith`, `mapSum` and `mapMax` take real entries only:
-
-```lean +error (name := cxMapReal)
-#eval zs.map (· * 2)
-```
-```leanOutput cxMapReal
-failed to synthesize instance of type class
-  ROps Complex64
-
-Hint: Type class instance resolution failures can be inspected with the `set_option trace.Meta.synthInstance true` command.
-```
-```leanOutput cxMapReal
-could not synthesize default value for parameter 'hk' using tactics
-```
-```leanOutput cxMapReal
-compile_map: unsupported term
-  vars 0 * 2
-Supported: the input variables, numeric literals, captured scalars (parameters), `+`, `-`, `*`, `/`, unary `-`, `ROps.abs`, `ROps.sqrt`, `ROps.exp`, `ROps.log`, `ROps.sin`, `ROps.cos`, `ROps.min`, `ROps.max` and `x ^ n` (a literal `n : Nat`).
-```
-
-Complex tensors have the same operations with a `c` prefix: {name}`Tensor.cmap`,
-{name}`Tensor.czipWith`, and the reductions {name}`Tensor.cmapSum` and {name}`Tensor.cmapMax`,
-whose function returns a value of the real scalar:
+{name}`Tensor.map` and {name}`Tensor.zipWith` apply a complex function entry by entry. The
+reductions {name}`Tensor.mapSum` and {name}`Tensor.mapMax` take a function with values in the real
+scalar:
 
 ```lean (name := cxMap)
-#eval (zs.cmap fun v => v * RCOps.I,
-  zs.czipWith (fun a b => a * star b) zs)
+#eval (zs.map fun v => v * RCOps.I,
+  zs.zipWith (fun a b => a * star b) zs)
 ```
 ```leanOutput cxMap
 ([(-2.000000, 1.000000),(1.000000, 0.000000),(-4.000000, 3.000000)], [(5.000000, 0.000000),(1.000000, 0.000000),(25.000000, 0.000000)])
@@ -260,31 +240,18 @@ whose function returns a value of the real scalar:
 
 ```lean (name := cxReduce)
 #eval
-  (zs.cmapSum fun v =>
+  (zs.mapSum fun v =>
       RCOps.re v * RCOps.re v + RCOps.im v * RCOps.im v,
-    zs.cmapMax RCOps.cabs)
+    zs.mapMax RCOps.cabs)
 ```
 ```leanOutput cxReduce
 (31.000000, 5.000000)
 ```
 
-The kernel of `cmap` is compiled by `compile_map`, as for real tensors
+The kernel of a complex map is compiled by `compile_map`, as for real tensors
 ({ref "arithmetic-map"}[Element-wise functions]). It accepts arithmetic, `star`, the parts and
-`cabs`, but none of the complex functions:
-
-```lean +error (name := cxMapExp)
-#eval zs.cmap RCOps.cexp
-```
-```leanOutput cxMapExp
-could not synthesize default value for parameter 'hk' using tactics
-```
-```leanOutput cxMapExp
-compile_map: unsupported complex term
-  RCOps.cexp (vars 0)
-Supported: the input variables, numeric literals, captured scalars (parameters), `+`, `-`, `*`, `/`, unary `-`, `star`, `RCOps.make`, `RCOps.re`, `RCOps.im`, `RCOps.cabs`, `ROps.abs`, `ROps.sqrt`, `ROps.exp`, `ROps.log`, `ROps.sin`, `ROps.cos`, `ROps.min`, `ROps.max` and `x ^ n` (a literal `n : Nat`).
-```
-
-The workaround is a tensor built from a function, without a kernel:
+`cabs`, but none of the complex functions: `zs.map RCOps.cexp` is an error. At this pin its message
+does not name the function. The workaround is a tensor built from a function, without a kernel:
 
 ```lean (name := cxExpOfFn)
 #eval (⊞ i => RCOps.cexp zs[i] : Complex64^[3])
