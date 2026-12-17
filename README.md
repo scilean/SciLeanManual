@@ -1,5 +1,7 @@
 # SciLeanManual
 
+**This repository is the source code of the [SciLean manual](https://scilean.github.io/manual/)** on the SciLean website.
+
 **A purely AI-generated manual** for NumLean, NumLeanAD and SciLean, written in Verso.
 No human wrote or reviewed its text; every page of the HTML says so. Every code example is checked by
 Lean when the manual is built.
