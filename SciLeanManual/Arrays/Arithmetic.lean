@@ -121,10 +121,11 @@ The scalar functions are those of {name}`ROps`: `ROps.exp`, `ROps.log`, `ROps.si
 [4.000000,10.000000,18.000000]
 ```
 
-The function is not called once per entry. When the code is elaborated, the tactic `compile_map`
-reads the lambda and turns it into a kernel expression, together with a proof that the kernel
-computes the lambda; the kernel then runs as one loop over the storage. Scalars captured from the
-context become parameters of the kernel:
+When the code is elaborated, the tactic `compile_map` translates the lambda to a kernel, together with
+a proof that the kernel computes the lambda. A long tensor runs the kernel, as one launch over the
+storage; a short one runs the same function in a Lean loop
+({ref "performance-maps"}[Performance]). Scalars captured from the context become parameters of the
+kernel:
 
 ```lean
 def shift (c : Float64) (v : Float64^[3]) : Float64^[3] :=
@@ -137,41 +138,56 @@ def shift (c : Float64) (v : Float64^[3]) : Float64^[3] :=
 [11.000000,12.000000,13.000000]
 ```
 
-`compile_map` accepts a fixed set of terms. A branch is not among them, and neither is a call to
-a function defined elsewhere:
-
-```lean +error (name := mapIf)
-def relu (v : Float64^[3]) : Float64^[3] :=
-  v.map fun t => if t < 0 then 0 else t
-```
-```leanOutput mapIf
-could not synthesize default value for parameter 'hk' using tactics
-```
-```leanOutput mapIf
-compile_map: unsupported term
-  if vars 0 < 0 then 0 else vars 0
-Supported: the input variables, numeric literals, captured scalars (parameters), `+`, `-`, `*`, `/`, unary `-`, `ROps.abs`, `ROps.sqrt`, `ROps.exp`, `ROps.log`, `ROps.sin`, `ROps.cos`, `ROps.min`, `ROps.max` and `x ^ n` (a literal `n : Nat`).
-```
-
-Often the branch has a supported form, here `ROps.max`. Otherwise `⊞ i => …` takes any body, at
-the price of an index computation per entry and no kernel:
+The lambda may branch, and it may call functions defined elsewhere, which `compile_map` unfolds:
 
 ```lean
-def relu₁ (v : Float64^[3]) : Float64^[3] :=
-  v.map fun t => ROps.max t 0
+def posPart (t : Float64) : Float64 :=
+  if t < 0 then 0 else t
 
-def relu₂ (v : Float64^[3]) : Float64^[3] :=
-  ⊞ i => if v[i] < 0 then 0 else v[i]
+def relu (v : Float64^[3]) : Float64^[3] :=
+  v.map fun t => posPart t
 ```
 ```lean (name := reluEval)
-#eval (relu₁ (shift (-2) x), relu₂ (shift (-2) x))
+#eval relu (shift (-2) x)
 ```
 ```leanOutput reluEval
-([0.000000,0.000000,1.000000], [0.000000,0.000000,1.000000])
+[0.000000,0.000000,1.000000]
 ```
 
-Complex tensors have the same functions with a `c` prefix (`cmap`, `czipWith`, `cmapSum`,
-`cmapMax`); they are covered in {ref "scalars"}[Scalars].
+The kernel language has a fixed set of scalar functions. A lambda that needs another one, here
+`ROps.tan`, is rejected:
+
+```lean +error (name := mapTan)
+def tanAll (v : Float64^[3]) : Float64^[3] :=
+  v.map fun t => ROps.tan t
+```
+```leanOutput mapTan
+could not synthesize default value for parameter 'c' using tactics
+```
+```leanOutput mapTan
+compile_ofFn: unsupported scalar term
+  Float.tan x✝[i]
+The body of the function may use: `let`, `if`/`dite`, `+ - * /`, unary `-`, `x ^ n` (a literal `n : Nat`), `ROps.exp`/`log`/`sqrt`/`sin`/`cos`/`tanh`/`abs`/`min`/`max`, numeric literals, reads `x[t]` of captured tensors of scalars, and on indices `Fin.val`, `Fin.succ`, `Fin.castSucc`, `Fin.mk`, pairs and their projections, natural numbers with `+ - * / %`, comparisons, `¬ ∧ ∨`, folds `Fin.foldl`, small tensors of literal shapes; closed subterms are computed by the caller. Other definitions are unfolded.
+```
+
+Often the function has a supported form, here `ROps.sin t / ROps.cos t`. Otherwise `⊞ i => …` takes
+any body, at the price of an index computation per entry and no kernel:
+
+```lean
+def tanAll₁ (v : Float64^[3]) : Float64^[3] :=
+  v.map fun t => ROps.sin t / ROps.cos t
+
+def tanAll₂ (v : Float64^[3]) : Float64^[3] :=
+  ⊞ i => ROps.tan v[i]
+```
+```lean (name := tanEval)
+#eval (tanAll₁ x, tanAll₂ x)
+```
+```leanOutput tanEval
+([1.557408,-2.185040,-0.142547], [1.557408,-2.185040,-0.142547])
+```
+
+Complex tensors have the same functions; they are covered in {ref "scalars"}[Scalars].
 
 # Reductions
 %%%
