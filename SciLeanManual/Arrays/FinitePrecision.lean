@@ -190,9 +190,10 @@ exact model is a rounding model with `u = η = 0`, by the instance
 {name}`LawfulROps.toLawfulRoundingROps`, so a bound proved generically specializes to equality at
 ℝ.
 
-There are three exceptions, classes whose law is the order of evaluation itself:
-{name}`LawfulTensorKernelOps` and {name}`LawfulComplexTensorKernelOps` (the element-wise maps and
-the sequential reductions of {ref "arithmetic-map"}[element-wise functions]) and
+Some operations have an exact law at the floats too, because the law is the order of evaluation
+itself. The element-wise maps and the sequential reductions of
+{ref "arithmetic-map"}[element-wise functions] need no law class: `getElem_map`, `mapSum_eq_foldl`
+and `mapMax_eq_foldl` (in `Tensor.Lemmas`) hold at every scalar. The scatter-add has the class
 {name}`LawfulTensorScatterAddOps` (every destination adds its contributions in index order). An
 implementation that keeps the order is an instance.
 

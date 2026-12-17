@@ -93,9 +93,8 @@ end
 
 The first `variable` is the program's binder from {ref "generic-code"}[Generic code]; it also
 covers programs that map kernels (`map`, `zipWith`, `mapSum`, …). The second is what a theorem
-adds. The bundle contains {name}`LawfulTensorKernelOps`, which fixes the order of the kernel
-loops. That class has instances at every storage, the float buffers included, because the order
-of a loop is not a property of exact arithmetic.
+adds. The kernels need no law of their own: that a launch computes what its kernel says is a field
+of every backend ({name}`NumLean.KernelLang.KernelOps`), the one of the floats included.
 
 # Tensors as Euclidean Vectors and Matrices
 %%%
@@ -359,8 +358,7 @@ NumLean.Tensor.Lemmas.rnorm_error_le.{u, v} {X : Type u} {I : Type v} {Ks R : Ty
 Such bounds are the subject of {ref "finite-precision"}[Finite precision]. A float fact may say only
 what holds for every IEEE evaluation order, with or without `fma`. Some operations are exact on
 floats, and then the exact statement survives under a finiteness hypothesis. The absolute value is
-one; here it is mapped over a tensor, so the theorem takes the kernel law
-{name}`LawfulTensorKernelOps` on its own:
+one; here it is mapped over a tensor:
 
 ```lean
 def absEntries {R Rs : Type} [RealModelOps R Rs]
@@ -368,7 +366,7 @@ def absEntries {R Rs : Type} [RealModelOps R Rs]
   x.map ROps.abs
 
 theorem toRealVec_absEntries {R Rs : Type}
-    [RealModelOps R Rs] [LawfulTensorKernelOps Rs R]
+    [RealModelOps R Rs]
     [ToReal R] [LawfulRoundingROps R] {n : Nat} (x : R^[n])
     (hx : ∀ i : Fin n, ROps.IsFinite x[i]) :
     (absEntries x).toRealVec = |x.toRealVec| := by
@@ -387,8 +385,9 @@ example {n : Nat} (x : Float64^[n])
 ```
 
 A theorem at `ℝ` involves no compiled code, since `ℝ` runs none. A float fact about a compiled
-kernel also rests on NumLean's trusted code, chiefly the statement `Host.Compiled.trustedCall` that
-a compiled kernel computes its reference semantics. NumLean's `TRUSTED.md` lists what is trusted.
+kernel also rests on NumLean's trusted code, chiefly the assumption stated at `Host.Jit.launchWith`
+that a compiled kernel computes its reference semantics. NumLean's `docs/TRUSTED.md` lists what is
+trusted.
 
 # Reading SciLean's Spec Theorems
 %%%
