@@ -476,9 +476,30 @@ def rotateAll {n : Nat} (R : Float64^⟦3, 3⟧)
 [[-1.000000,0.000000,2.000000],[-4.000000,3.000000,5.000000],[-7.000000,6.000000,8.000000],[-10.000000,9.000000,11.000000]]
 ```
 
-Entry-wise `+` and `-` of two tensors of small tensors work as for any tensor. The kernels of
-{ref "arithmetic"}[Arithmetic and reductions] do not: `map`, `sum` and `mapSum` take tensors of
-scalars only.
+Entry-wise `+` and `-` of two tensors of small tensors work as for any tensor, and so do `map`,
+`zipWith`, `mapSum` and `mapMax` of {ref "arithmetic"}[Arithmetic and reductions]. The function of a map
+returns a small tensor, that of a reduction a scalar. Each is one kernel over the objects. The same
+rotation as a map, and the sum of the squared lengths:
+
+```lean
+def rotateMap {n : Nat} (R : Float64^⟦3, 3⟧)
+    (xs : Float64^⟦3⟧^[n]) : Float64^⟦3⟧^[n] :=
+  xs.map fun x => R.matVecMul x
+```
+```lean (name := mapSmall)
+#eval ((rotateMap Q pts).toTensors : Float64^[3]^[4])
+```
+```leanOutput mapSmall
+[[-1.000000,0.000000,2.000000],[-4.000000,3.000000,5.000000],[-7.000000,6.000000,8.000000],[-10.000000,9.000000,11.000000]]
+```
+```lean (name := mapSumSmall)
+#eval pts.mapSum fun p => p.dot p
+```
+```leanOutput mapSumSmall
+506.000000
+```
+
+`sum` takes tensors of scalars only:
 
 ```lean +error (name := noSum)
 #eval pts.sum
@@ -513,8 +534,9 @@ def centroid {n : Nat} (xs : Float64^⟦3⟧^[n + 1]) :
 
 The same `n` points as a `Float64^[n, 3]` matrix fit the tensor kernels: `P + P`, `c • P` and
 `P *ᵥ x` are each one kernel call. A per-point operation that mixes the coordinates (a cross
-product, a 3×3 product per point, a determinant) has no kernel there and becomes `⊞ i j => …` with
-the formula spelled out per column. The rule: the large, run-time dimension is a `Tensor` index,
+product, a 3×3 product per point, a determinant) has no whole-tensor operation there. Over a
+tensor of small tensors it is a `map`, or a {name}`Tensor.ofFnK` ({ref "performance-maps"}[Performance])
+where the result is of another type. The rule: the large, run-time dimension is a `Tensor` index,
 the small fixed one a `SmallTensor` shape. Block sparse matrices take this form too: their blocks
 are small matrices, and the block products are in {ref "indirect-sparse"}[Gather, scatter and
 sparse].
