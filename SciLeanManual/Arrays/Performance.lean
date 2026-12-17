@@ -13,8 +13,8 @@ tag := "performance"
 At `Float64` and `Float32`, NumLean runs a tensor operation either as one of its own loops, compiled
 Lean, or as a kernel compiled to C. A large call of a compiled kernel may run on several threads.
 What a program controls is which operations it calls, where it calls them, and how many tensors it
-copies on the way. This chapter covers the dispatch of the whole-tensor operations, the compiled
-code of `map` and `zipWith`, the threads, the tuning table, and copies. The rule that follows from
+copies on the way. This chapter covers the dispatch of the whole-tensor operations, the kernels
+of `map` and its relatives, the JIT that compiles them, the threads, the tuning table, and copies. The rule that follows from
 them is to write kernels, not flat element loops.
 
 None of this changes what a program computes beyond the last bits of a float result. Every branch
@@ -62,28 +62,46 @@ operation is enough.
 tag := "performance-maps"
 %%%
 
-`x.map f` has two default arguments ({ref "arithmetic-map"}[Arithmetic]). The tactic `compile_map`
-reads the lambda `f` and finds its tree, a {name}`NumLean.MapExpr`, with a proof that the tree
-computes `f`. Then `map_code` finds compiled code for that tree. At `Float64` and `Float32`,
-inside a declaration, `map_code` compiles the kernel of the tree to C and declares it next to the
-declaration as `<decl>.map_1`, `<decl>.map_2`, …:
+`x.map f` has a default argument ({ref "arithmetic-map"}[Arithmetic]). The tactic `compile_map` reads
+the lambda `f` and translates it to a kernel of the {ref "kernel-language"}[kernel language], with a
+proof that the kernel computes `f`. The kernel is declared next to the declaration as
+`<decl>.ofFnK_1`, `<decl>.ofFnK_2`, …:
 
 ```lean
 def softplus {n : Nat} (x : Float64^[n]) : Float64^[n] :=
   x.map fun v => ROps.log (1 + ROps.exp v)
 ```
 ```lean (name := softplusKernel)
-#print softplus.map_1
+open KernelLang in
+#print softplus.ofFnK_1
 ```
 ```leanOutput softplusKernel
-@[reducible] def PerformanceChapter.softplus.map_1 : ℕ → KernelLang.Kernel :=
-((MapExpr.lit 1).add (MapExpr.var 0).exp).log.mapFam
+def PerformanceChapter.softplus.ofFnK_1 : ElemKernel Ty.real :=
+{ sig := { params := [], bufs := [Ty.real] },
+  body :=
+    Body.ret
+      (Expr.runa RUn.log (Expr.rbin RBin.add (Expr.litNat 1) (Expr.runa RUn.exp (Expr.load Var.here Expr.gid)))) }
 ```
 
-The tree is the lambda as written: `1 + exp v`, then `log`. Nothing is reassociated or simplified.
+The body is the lambda as written: `1 + exp v`, then `log`. Nothing is reassociated or simplified.
 
-Each call site compiles its own kernel. Two maps in a row are two kernels and two passes over the
-storage:
+At run time `map` chooses by the number of entries. Below a floor it runs a Lean loop over the
+storage, from the floor on it launches the kernel once. A launch has a fixed cost, which a short
+tensor does not repay. The floors are constants of NumLean, for `map` and `zipWith`, for `mapSum`,
+and for `mapMax` (so also for `maxEntry` and `minEntry`):
+
+```lean (name := loopFloors)
+#eval
+  let floor := KernelLang.Host.Jit.loopFloor
+  (floor .entries, floor .sum, floor .max)
+```
+```leanOutput loopFloors
+(400, 400, 128)
+```
+
+The kernel evaluates the same expression in the same order as the loop, so the choice changes no bit.
+
+Each call site is its own kernel. Two maps in a row are two kernels and two passes over the storage:
 
 ```lean
 def squarePlusOne {n : Nat} (x : Float64^[n]) :
@@ -91,47 +109,107 @@ def squarePlusOne {n : Nat} (x : Float64^[n]) :
   (x.map fun v => v * v).map fun v => v + 1
 ```
 ```lean (name := twoKernels)
-#check (@squarePlusOne.map_1, @squarePlusOne.map_2)
+open KernelLang in
+#check (@squarePlusOne.ofFnK_1, @squarePlusOne.ofFnK_2)
 ```
 ```leanOutput twoKernels
-(squarePlusOne.map_1, squarePlusOne.map_2) : (ℕ → KernelLang.Kernel) × (ℕ → KernelLang.Kernel)
+(squarePlusOne.ofFnK_1, squarePlusOne.ofFnK_2) : ElemKernel Ty.real × ElemKernel Ty.real
 ```
 
-One lambda with the whole body is one kernel and one pass. `compile_map` does not inline calls
-to other functions, so the body is written out:
+One lambda with the whole body is one kernel and one pass. `compile_map` unfolds the functions that
+the body calls, so the body need not be written out:
 
 ```lean
+def addOne (v : Float64) : Float64 := v + 1
+
 def squarePlusOne₁ {n : Nat} (x : Float64^[n]) :
     Float64^[n] :=
-  x.map fun v => v * v + 1
+  x.map fun v => addOne (v * v)
 ```
 
-Compiling a call site costs about half a second of elaboration. At run time the compiled kernel is
-used from a size on (the key `map` of the tuning table; `zip` for `zipWith`), NumLean's loop below
-it. The compiled kernel evaluates the same expression in the same order, so for maps the choice
-changes no bit.
+## A Kernel of the Index
 
-## Where No Kernel Is Compiled
+A tensor built by `⊞ i => …` is a Lean loop, with an index computation per entry and no kernel
+({ref "loops-vs-map"}[Loops]). {name}`Tensor.ofFnK` builds the same tensor by one launch. Its function
+takes the index and reads any captured tensor. The differences of neighbouring entries:
 
-`map_code` compiles only where the scalar is `Float64` or `Float32` and the code is inside a
-declaration. Elsewhere the map runs NumLean's loop over the storage, specialized to `f`:
+```lean
+def diff {n : Nat} (x : Float64^[n + 1]) : Float64^[n] :=
+  Tensor.ofFnK fun i : Fin n => x[i.succ] - x[i.castSucc]
+```
+```lean (name := diffEval)
+#eval diff ⊞[1.0, 4, 9, 16]
+```
+```leanOutput diffEval
+[3.000000,5.000000,7.000000]
+```
 
-* *Generic code.* A map in a function generic in `R` has no kernel, and neither has a function
-  that calls it at `Float64`. {ref "generic-code-why"}[Generic code] shows this and why. A map that
-  must run as a compiled kernel is written in a function at the concrete scalar.
-* *`mapSum` and `mapMax`.* The map-reductions take the tree but have no `map_code` argument. They
-  run NumLean's loop. The exceptions are `maxEntry` and `minEntry` (and so `softmax` and
-  `logSumExp`), whose two fixed trees the library compiled once.
-* *`⊞ i => …`.* A tensor built from a function of the index is no map: no tree, no kernel, an
-  index computation per entry ({ref "loops-vs-map"}[Loops]).
+An entry is the function at its index, at every scalar:
 
-These run NumLean's compiled loops, on the calling thread.
+```lean
+example {n : Nat} (f : Fin n → ℝ)
+    (c : KernelLang.OfFnKernel ℝ f) (i : Fin n) :
+    (Tensor.ofFnK f c)[i] = f i :=
+  Tensor.Lemmas.getElem_ofFnK ..
+```
+
+`Tensor.ofFnK` has no loop to fall back on: it is a launch at every size. For a few entries `⊞` is
+the faster form.
+
+# The JIT
+%%%
+tag := "performance-jit"
+%%%
+
+A kernel does not depend on the scalar, and neither does the way to its code. At `Float64` and
+`Float32` it is compiled at its first launch, in 0.1 to 0.3 s per kernel. The compiler
+is the one named by the environment variable `NUMLEAN_CC`, else the `clang` of the Lean toolchain,
+else `cc`. The code is kept in `$XDG_CACHE_HOME/numlean/jit`, or `~/.cache/numlean/jit`, and later
+processes load it from there. The cache is used only in a directory that no other user can write to;
+otherwise every process compiles its kernels again.
+
+NumLean's own operations (`+`, `Axpy.axpy`, `*ᵥ`, `maxEntry`, `softmax`, …) are compiled with the
+library and need no compiler at run time.
+
+The environment variable `NUMLEAN_JIT` has three values:
+
+* `on`, the default: kernels are compiled when they are needed, and nothing is printed;
+* `warn`: the same, with a line on standard error for every kernel compiled or loaded and for every
+  failure;
+* `off`: nothing is compiled or loaded at run time. A map runs its Lean loop at every size, with
+  the same result. A launch without a loop (`Tensor.ofFnK`, `ElemKernel.run`) runs the interpreter,
+  which stops the program above 65536 work items
+  ({ref "kernel-language-compiled"}[The kernel language]).
+
+Without a C compiler the JIT behaves as with `off`.
+
+## Compiling with the Module
+
+`@[jit_precompile Float64]` on a declaration compiles the kernels that it launches with its module.
+The first launch then costs nothing extra, and `NUMLEAN_JIT=off` runs the compiled code too. Code
+generic in the scalar lists the scalars:
+
+```lean
+@[jit_precompile Float32, Float64]
+def scale {R Rs : Type} [RealModelOps R Rs] {n : Nat}
+    (c : R) (x : R^[n]) : R^[n] :=
+  x.map fun v => c * v
+```
+
+The attribute changes neither the declaration nor its result.
+
+## Generic Code
+
+Generic code launches the same kernels as code at a concrete scalar
+({ref "generic-code-why"}[Generic code]). The difference is below the floor. A generic function that
+is not specialized runs its Lean loop through the dictionary of the model. On the development
+machine that takes about 100 ns per entry, where the specialized loop takes about 1 ns. A small
+generic function called on short tensors is therefore marked `@[inline]` or `@[specialize]`.
 
 ## Under `#eval`
 
-The C of a kernel compiled at a call site exists only in the C of the module that declares it.
-`#eval` in that same module interprets the module, so it has no access to that C. Below the floor
-of the table the call runs NumLean's loop and works:
+`#eval` runs compiled kernels too, also those of the file it is in. The JIT compiles them while the
+file is elaborated:
 
 ```lean
 def squareAll {n : Nat} (x : Float64^[n]) : Float64^[n] :=
@@ -139,67 +217,35 @@ def squareAll {n : Nat} (x : Float64^[n]) : Float64^[n] :=
 
 def ramp (n : Nat) : Float64^[n] := ⊞ i => i.val.toFloat
 ```
-```lean (name := evalSmall)
-#eval (squareAll (ramp 10)).sum
-```
-```leanOutput evalSmall
-285.000000
-```
-
-Above the floor the call needs the compiled kernel, and the evaluation stops:
-
-```lean +error (name := evalLarge)
+```lean (name := evalLarge)
 #eval (squareAll (ramp 1000000)).sum
 ```
 ```leanOutput evalLarge
-Could not find native implementation of external declaration 'PerformanceChapter.squareAll.map_1.m1.cert64' (symbols 'lp_SciLeanManual_PerformanceChapter_squareAll_map__1_m1_cert64___boxed' or 'lp_SciLeanManual_PerformanceChapter_squareAll_map__1_m1_cert64').
-For declarations from `Init`, `Std`, or `Lean`, you need to set `supportInterpreter := true` in the relevant `lean_exe` statement in your `lakefile.lean`.
+333332833333378048.000000
 ```
 
-A map written directly in `#eval` is compiled as well, as `_eval.map_1`, and stops the same way:
-
-```lean +error (name := evalInline)
-#eval ((ramp 100000).map fun v => v * v).sum
-```
-```leanOutput evalInline
-Could not find native implementation of external declaration '_eval.map_1.m1.cert64' (symbols 'lp_SciLeanManual___eval_map__1_m1_cert64___boxed' or 'lp_SciLeanManual___eval_map__1_m1_cert64').
-For declarations from `Init`, `Std`, or `Lean`, you need to set `supportInterpreter := true` in the relevant `lean_exe` statement in your `lakefile.lean`.
-```
-
-The map-reductions and the library's operations have no such limit. The same sum of squares as a
-`mapSum` runs at any size:
-
-```lean (name := evalMapSum)
-#eval (ramp 100000).mapSum fun v => v * v
-```
-```leanOutput evalMapSum
-333328333350000.000000
-```
-
-A program built with `lake build` (an executable) has the C and runs the kernel. So does `#eval`
-in a module that imports the declaring module, when that module belongs to a library built with
-`precompileLibrary := true`, as NumLean is ({ref "setup"}[Setup]). The library's own kernels
-(`+`, `Axpy.axpy`, `*ᵥ`, …) are always available under `#eval`.
+The exact sum is `333332833333500000`. The last digits are lost to rounding.
 
 # Threads
 %%%
 tag := "performance-threads"
 %%%
 
-Some compiled kernels run their work on NumLean's pool of threads: the tiles of the matrix
+Every launch of a compiled kernel may run on NumLean's pool of threads: the tiles of the matrix
 product, the rows of the matrix–vector product, the element-wise updates (`Axpy.axpy`, `•`, the
-copies, scatters and gathers through layouts, the rank-one update), and the maps and zips that
-`map_code` compiles at a call site. The reductions `sum`, `dot` and `mapSum` run on the calling
-thread. So does every `for_all_fast` loop ({ref "loops-fast"}[Loops]).
+copies, scatters and gathers through layouts, the rank-one update), and the launches of `map`,
+`zipWith`, `Tensor.ofFnK` and kernels of your own. The reductions `sum`, `dot`, `mapSum` and `mapMax`
+are one work item or one group, so they run on the calling thread. So does every `for_all_fast` loop
+({ref "loops-fast"}[Loops]).
 
 The threads change the speed, never a bit of the result. The groups of a parallel kernel are
 independent, and each group runs exactly once, on one thread, with the same code in the same
 order, whatever the number of threads.
 
-How many threads a call may use is decided per call, from its size and the schedule of the tuning
-table. For element-wise kernels at `Float64` the default schedule is one thread per 32768 entries,
-up to the performance cores. The process caps it with the environment variable `NUMLEAN_THREADS`,
-read once at start:
+How many threads a launch may use is decided per launch, from its arithmetic and the schedule of the
+tuning table. At `Float64` the default is one thread per 32768 entries of an `Axpy.axpy`, up to the
+performance cores. A map with more arithmetic per entry uses threads from fewer entries on. The
+process caps it with the environment variable `NUMLEAN_THREADS`, read once at start:
 
 * unset: the performance cores the process may run on (its affinity mask, `taskset`, and the CPU
   quota of its cgroup count; hyper-threads do not);
@@ -228,19 +274,17 @@ tensor that another task also holds is never written in place; its first update 
 tag := "performance-tuning"
 %%%
 
-The sizes at which the dispatch switches, the floors of the compiled maps, and the thread
-schedules are one table per scalar. The table is fixed when NumLean is built, like a compiler
+The sizes at which the dispatch switches and the thread schedules are one table per scalar. The table is fixed when NumLean is built, like a compiler
 flag: it is a constant of the library, the same in every module and every run. The default table
-was measured on the development machine. Its floors, in entries, for `map`, `axpy` and `dot` at
-`Float64`:
+was measured on the development machine. Its floors, in entries, for `axpy` and `dot` at `Float64`:
 
 ```lean (name := defaultFloors)
 #eval
   let t := KernelLang.Host.Tuning.Tables.default.f64
-  (t.floor .map, t.floor .axpy, t.floor .dot)
+  (t.floor .axpy, t.floor .dot)
 ```
 ```leanOutput defaultFloors
-(4096, 128, 384)
+(128, 384)
 ```
 
 To tune for another CPU, run the tuner in the NumLean repository, pinned to one performance core,
@@ -377,14 +421,16 @@ two is free, and only the multi-index form reaches the products.
 
 ## Measuring
 
-Measure a compiled program, not `#eval`. `#eval` interprets the functions of the file it is in,
-and a compiled map above its floor does not run there at all
-({ref "performance-maps"}[above]). A timing harness is ordinary `IO` code, run from the `main` of
+Measure a compiled program, not `#eval`. `#eval` interprets the functions of the file it is in, so
+it times the interpreter wherever a kernel is not running. The first launch of a kernel may include
+its compilation ({ref "performance-jit"}[above]), so run the function once before the clock starts. A
+timing harness is ordinary `IO` code, run from the `main` of
 an executable. `IO.lazyPure` makes the pure computation run between the two clock reads:
 
 ```lean
 def timeSquares (n : Nat) : IO Unit := do
   let x := ramp n
+  let _ ← IO.lazyPure fun _ => (squareAll x).sum
   let t₀ ← IO.monoNanosNow
   let s ← IO.lazyPure fun _ => (squareAll x).sum
   let t₁ ← IO.monoNanosNow
