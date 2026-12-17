@@ -46,7 +46,7 @@ tag := "class-map-binders"
   * {ref "generic-code-binder"}[The scalar binder]
 *
   * generic code that maps kernels
-  * nothing in addition: the model contains `TensorKernelOps Rs R`
+  * nothing in addition: the model contains the backend, `KernelOps R`
   * {ref "generic-code-kernels"}[Kernels in generic code]
 *
   * generic complex code
@@ -54,7 +54,7 @@ tag := "class-map-binders"
   * {ref "scalars-models"}[Model bundles]
 *
   * a theorem about a program at an exact model
-  * in addition `[ToReal R] [LawfulRealModelOps R]`, which contains the kernel law `LawfulTensorKernelOps Rs R`
+  * in addition `[ToReal R] [LawfulRealModelOps R]`
   * {ref "reasoning-real-lawful"}[Exact models]
 *
   * a rounding bound that holds at the floats
@@ -99,8 +99,7 @@ theorem misfit_eq {R Rs : Type} [RealModelOps R Rs]
   rfl
 ```
 
-A theorem about `sumSquares` takes the same binders: the kernel law is part of
-`LawfulRealModelOps R`.
+A theorem about `sumSquares` takes the same binders. Kernels have no law class.
 
 *(d) SciLean solver states.* A state is any type with the operation classes the solver uses. The
 scalar is named at the call, because a state can have several:
@@ -184,7 +183,7 @@ tag := "class-map-models"
   * Instances
 *
   * {name}`RealModelOps` `R Rs`
-  * a real scalar with its storage `Rs`: `HasPlatform R`, `ROps R`, `ArrayType Rs R`, the tensor ring operations `TensorRingOps Rs R` (`+`, `•`, `sum`, `dot`, `*ᵥ`, …), the kernels `TensorKernelOps Rs R`, `Axpy R R`
+  * a real scalar with its storage `Rs`: `HasPlatform R`, `ROps R`, `ArrayType Rs R`, the tensor ring operations `TensorRingOps Rs R` (`+`, `•`, `sum`, `dot`, `*ᵥ`, …), `Axpy R R`, and two fields: the small tensors `toSmallTensorOps` and the backend `toKernelOps`, which launches kernels
   * `Float64` with `Buffer Float64`, `Float32` with `Buffer Float32`, `ℝ` with `Array ℝ`
 *
   * {name}`ComplexModelOps` `R K Ks`
@@ -195,8 +194,8 @@ tag := "class-map-models"
 `Rs` is an `outParam`, found from `R`; in {name}`ComplexModelOps`, `R` and `Ks` are found from `K`.
 `RealModelOps R Rs` is an instance argument of {name}`ComplexModelOps`, not a parent, so `R`'s
 arithmetic has one path. There is no instance `ComplexModelOps R R Rs`: code generic in a complex
-`K` does not run at a real scalar. The real bundle contains the kernels and the platform of the
-scalar (`HasPlatform`, CPU or GPU); the complex one finds its kernels by a generic instance
+`K` does not run at a real scalar. The real bundle contains the backend and the platform of the
+scalar (`HasPlatform`, CPU or GPU). Complex kernels are launched by the backend of the real scalar
 ({ref "class-map-kernels"}[Kernel classes]). Explained in
 {ref "scalars-models"}[Model bundles] and {ref "generic-code-binder"}[The scalar binder].
 
@@ -204,8 +203,8 @@ scalar (`HasPlatform`, CPU or GPU); the complex one finds its kernels by a gener
 #eval parentsOf ``RealModelOps
 ```
 ```leanOutput parentsReal
-[`NumLean.HasPlatform, `NumLean.ROps, `NumLean.ArrayType, `NumLean.HasDefaultFlatRepr, `NumLean.TensorType,
-  `NumLean.TensorRingOps, `NumLean.TensorKernelOps, `NumLean.Axpy]
+[`NumLean.HasPlatform, `NumLean.ROps, `NumLean.ArrayType, `NumLean.HasDefaultFlatRepr, `NumLean.HasHostScalar,
+  `NumLean.TensorType, `NumLean.TensorRingOps, `NumLean.Axpy]
 ```
 
 ```lean (name := parentsComplex)
@@ -227,48 +226,43 @@ tag := "class-map-kernels"
   * Provides
   * Instances
 *
-  * {name}`TensorKernelOps` `Rs R`
-  * the element-wise kernels of real tensors: `map`, `zipWith`, `mapSum`, `mapMax`, and through them `maxEntry`, `minEntry`, `logSumExp`, `softmax`
-  * `Buffer Float64`, `Buffer Float32`, and `Array K` for every real scalar stored in an `Array` (`ℝ`)
+  * {name}`KernelLang.KernelOps` `R`
+  * the backend: it launches the kernels of `map`, `zipWith`, `mapSum`, `mapMax` (and through them `maxEntry`, `minEntry`, `logSumExp`, `softmax`), of `Tensor.ofFnK` and of `ElemKernel.run`
+  * the CPU at `Float64`, `Float32` and `ℝ`; a device backend at its scalars
 *
-  * {name}`ComplexTensorKernelOps` `Ks K`
-  * the same for complex tensors: `cmap`, `czipWith`, `cmapSum`, `cmapMax`
-  * every storage of a complex scalar, by NumLean's loops (a low-priority generic instance)
+  * {name}`HasHostScalar` `R Rs`
+  * what the CPU backend needs to run compiled code at `R`
+  * `Float64`, `Float32`; `ℝ`, where it says that no C computes with the scalar
+*
+  * {name}`KernelLang.PairStorage` `R K Rs Ks`
+  * complex tensors stored as the pairs of their parts
+  * `Complex64`, `Complex32`, `ℂ`
+*
+  * {name}`ComplexPairMapArith` `R K`
+  * the arithmetic of `K` is that of the pairs (a proposition)
+  * `Complex64`, `Complex32`, `ℂ`
 :::
 
-{name}`TensorKernelOps` is a parent of {name}`RealModelOps`, so code generic in a real scalar that
-maps kernels takes no binder of its own. Where a generic map is compiled (NumLean's host JIT) is in
+{name}`RealModelOps` has the backend as its field `toKernelOps`, so code generic in a real scalar that
+maps kernels takes no binder of its own. Where a generic map is compiled is in
 {ref "generic-code-why"}[Where the kernel is compiled].
 
-```lean (name := checkKernel)
-#check @TensorKernelOps
+```lean (name := synthKernelOps)
+#synth KernelLang.KernelOps Float64
 ```
-```leanOutput checkKernel
-TensorKernelOps : (Ks K : Type) → [ROps K] → [ArrayType Ks K] → [HasDefaultFlatRepr K Ks] → Type
-```
-
-```lean (name := synthKernel32)
-#synth TensorKernelOps (Buffer Float32) Float32
-```
-```leanOutput synthKernel32
-KernelLang.Host.instTensorKernelOpsF32
+```leanOutput synthKernelOps
+RealModelOps.toKernelOps
 ```
 
-```lean (name := synthCKernel)
-#synth ComplexTensorKernelOps (Buffer Complex64) Complex64
-```
-```leanOutput synthCKernel
-instComplexTensorKernelOpsOfArrayType
-```
-
-Because of this generic instance, complex code generic in `K` finds `ComplexTensorKernelOps` without a
-binder of its own. The instance runs NumLean's loops, not a kernel compiled for the lambda:
+Code generic in the complex scalar `K` takes the two pair classes to map kernels:
 
 ```lean
 def rotate {R Rs : Type} [RealModelOps R Rs] {K Ks : Type}
-    [ComplexModelOps R K Ks] {n : Nat} (c : K) (z : K^[n]) :
-    K^[n] :=
-  z.cmap fun v => c * v
+    [ComplexModelOps R K Ks]
+    [KernelLang.PairStorage R K Rs Ks]
+    [ComplexPairMapArith R K]
+    {n : Nat} (c : K) (z : K^[n]) : K^[n] :=
+  z.map fun v => c * v
 ```
 ```lean (name := rotateEval)
 #eval rotate (⟨0.0, 1.0⟩ : Complex64)
@@ -278,8 +272,7 @@ def rotate {R Rs : Type} [RealModelOps R Rs] {K Ks : Type}
 [(0.000000, 1.000000),(-1.000000, 0.000000)]
 ```
 
-A binder `[ComplexTensorKernelOps Ks K]` is still accepted, and lets a caller pass a storage-specific
-instance.
+At `Complex64` and `Complex32` a map needs neither.
 
 # Real Values and Laws
 %%%
@@ -315,23 +308,13 @@ tag := "class-map-laws"
 *
   * {name}`LawfulRealModelOps` `R`
   * `R` is an exact model of `ℝ`
-  * `LawfulROps R`, `LawfulTensorRingOps Rs R`, `LawfulTensorKernelOps Rs R`
+  * `LawfulROps R`, `LawfulTensorRingOps Rs R`
   * `ℝ`
 *
   * {name}`LawfulComplexModelOps` `K`
   * `K` is an exact model of `ℂ`
   * `LawfulRCOps K`, `LawfulTensorRingOps Ks K`
   * `ℂ`
-*
-  * {name}`LawfulTensorKernelOps` `Rs R`
-  * the kernels compute `f` at each entry, and reduce in index order
-  * —
-  * every storage, the float buffers included
-*
-  * {name}`LawfulComplexTensorKernelOps` `Ks K`
-  * the same for the complex kernels
-  * —
-  * every storage
 *
   * {name}`LawfulRoundingROps` `R`
   * the standard model of floating-point arithmetic: error bounds against `toReal`, with unit roundoff `u` and underflow bound `η`
@@ -348,14 +331,14 @@ Every law class takes `[ToReal R]` as a parameter, never as a parent, so the exa
 rounding laws read values through one map. The exact classes are explained in
 {ref "reasoning-real-lawful"}[Exact models], {name}`ToReal` in {ref "reasoning-real-toreal"}[The real
 value of a scalar], and the rounding classes in {ref "finite-precision-standard-model"}[The standard
-model]. The kernel laws hold at the floats because they fix only the order of evaluation
-({ref "finite-precision-allowed"}[Which facts are stated]).
+model]. The kernels of `map` and the other launches have no law class: what a launch computes is a field
+of {name}`KernelLang.KernelOps`, at every scalar ({ref "finite-precision-allowed"}[Which facts are stated]).
 
 ```lean (name := parentsLawfulModel)
 #eval parentsOf ``LawfulRealModelOps
 ```
 ```leanOutput parentsLawfulModel
-[`NumLean.LawfulROps, `NumLean.LawfulTensorRingOps, `NumLean.LawfulTensorKernelOps]
+[`NumLean.LawfulROps, `NumLean.LawfulTensorRingOps]
 ```
 
 ```lean (name := parentsLawfulROps)
@@ -375,14 +358,7 @@ instance:
 LawfulROps.toLawfulRoundingROps
 ```
 
-At `Float64` the kernel law holds and the tensor ring law does not:
-
-```lean (name := synthKernelLaw)
-#synth LawfulTensorKernelOps (Buffer Float64) Float64
-```
-```leanOutput synthKernelLaw
-KernelLang.Host.instLawfulTensorKernelOpsF64
-```
+At `Float64` the tensor ring law does not hold:
 
 ```lean +error (name := noRingLaw)
 #synth LawfulTensorRingOps (Buffer Float64) Float64
@@ -398,7 +374,7 @@ Hint: Additional diagnostic information may be available using the `set_option d
 
 NumLeanAD's derivative rules, and the theorems that `@[autodiff]` generates, take the components of
 {name}`LawfulRealModelOps` rather than the bundle: `[ToReal R] [LawfulROps R]
-[LawfulTensorRingOps Rs R] [LawfulTensorKernelOps Rs R]`, or only `[ToReal R] [LawfulROps R]` for scalar rules
+[LawfulTensorRingOps Rs R]`, or only `[ToReal R] [LawfulROps R]` for scalar rules
 ({ref "own-functions-generated"}[What is generated]). A context with the bundle supplies them
 through its parent projections, so the user writes the bundle:
 
@@ -408,8 +384,6 @@ example {R Rs : Type} [RealModelOps R Rs] [ToReal R]
   inferInstance
 ```
 
-The kernel law is needed by the rules of kernel operations (`logSumExp`, `sumExp`)
-({ref "computing-derivatives-kernels"}[Kernel operations]).
 When a side condition of a rule names one of these classes, the class is missing from the context.
 
 # State Classes

@@ -442,8 +442,8 @@ The instances are `Float64` with `Buffer Float64`, `Float32` with `Buffer Float3
 inferInstance : ComplexModelOps Float32 Complex32 (Buffer Complex32)
 ```
 
-The complex kernels (`cmap`, `czipWith`, …) are not in the complex bundle; a generic instance
-provides them for every storage. How code generic in the scalar is written is the subject of
+Complex kernels are launched by the backend of the real model. Code generic in `K` that maps them
+takes two more classes ({ref "class-map-kernels"}[Kernel classes]). How code generic in the scalar is written is the subject of
 {ref "generic-code"}[Generic code].
 
 There is no instance `ComplexModelOps R R Rs`: a real scalar is not a complex model.
