@@ -13,7 +13,7 @@ tag := "generic-code"
 
 A numerical function in NumLean is written once, generic in the scalar `R`. It runs at `Float64`
 and `Float32`, and its theorems are stated about the same function at `ℝ`. This chapter gives the
-binders such code takes: the scalar binder, which also covers code that maps kernels, and the
+binders such code takes: the scalar binder, which also carries the backend that runs its maps, and the
 operation classes for states that are not a single `R^[n]`. SciLean's solvers and NumLeanAD's
 generic derivatives are written against exactly these binders.
 
@@ -37,10 +37,11 @@ Code generic in a real scalar takes
 
 `R` is the scalar and `Rs` its packed storage. {name}`RealModelOps` bundles the scalar operations
 `ROps R`, the storage `ArrayType Rs R` (the default storage of `R`, so that `R^[n]` can be
-written), the tensor operations `TensorRingOps Rs R`, the element-wise kernels
-`TensorKernelOps Rs R`, and `Axpy R R`. `Rs` is an `outParam`: a
-call site that knows `R` finds it. The three instances are `Float64` and `Float32`, stored in a
-`Buffer`, and `ℝ`, stored in an `Array`:
+written), the tensor operations `TensorRingOps Rs R` and `Axpy R R`. It also carries the backend of
+the scalar, the field `toKernelOps : KernelLang.KernelOps R`, which runs every kernel that code
+generic in `R` launches: on the CPU for `Float64`, `Float32` and `ℝ`, on a GPU for the scalars of a
+device backend. `Rs` is an `outParam`: a call site that knows `R` finds it. The three instances
+of NumLean are `Float64` and `Float32`, stored in a `Buffer`, and `ℝ`, stored in an `Array`:
 
 ```lean
 example : RealModelOps Float64 (Buffer Float64) :=
@@ -93,8 +94,9 @@ tag := "generic-code-kernels"
 %%%
 
 `map`, `zipWith`, `mapSum`, `mapMax`, `maxEntry`, `minEntry`, `logSumExp` and `softmax` run an
-element-wise kernel. They come from the class {name}`TensorKernelOps`, which is a parent of
-{name}`RealModelOps`. Generic code that maps kernels takes the scalar binder and nothing else:
+element-wise kernel. The kernel is launched by the backend of the scalar, the class
+{name}`KernelLang.KernelOps`, which code generic in `R` finds in the model. Generic code that maps
+kernels takes the scalar binder and nothing else:
 
 ```lean
 def scale {R Rs : Type} [RealModelOps R Rs] {n : Nat}
@@ -102,21 +104,13 @@ def scale {R Rs : Type} [RealModelOps R Rs] {n : Nat}
   x.map fun v => c * v
 ```
 
-The class also has instances of its own, one per storage and scalar: `Buffer Float64`,
-`Buffer Float32`, and `Array K` for every scalar `K` stored in an `Array`, which covers `ℝ`:
+At the three scalars of NumLean the backend is the CPU:
 
-```lean (name := synthKernel)
-#synth TensorKernelOps (Buffer Float64) Float64
-```
-```leanOutput synthKernel
-KernelLang.Host.instTensorKernelOpsF64
-```
-
-```lean (name := synthKernelReal)
-#synth TensorKernelOps (Array ℝ) ℝ
-```
-```leanOutput synthKernelReal
-instTensorKernelOpsArray
+```lean
+example : KernelLang.KernelOps Float64 :=
+  inferInstance
+noncomputable example : KernelLang.KernelOps ℝ :=
+  inferInstance
 ```
 
 The caller of `scale` writes nothing extra:
@@ -129,64 +123,41 @@ The caller of `scale` writes nothing extra:
 ([2.000000,4.000000,6.000000], [2.000000,4.000000,6.000000])
 ```
 
+A device backend sets the field to its own launches. NumLeanOpenCL's model of `CL Float32`
+does, so the same `scale`, called with tensors on a GPU, runs there as one kernel launch.
+A model must set the field: an instance of {name}`RealModelOps` without it does not compile.
+
+Code that does not run kernels at all and wants to say so can take the parts it uses
+(`[ROps R] [TensorRingOps Rs R]`), but a map then needs `[KernelOps R]` next to them. Next to
+`[RealModelOps R Rs]` such a binder is redundant: delete it. The binder
+`[TensorKernelOps Rs R]` of earlier versions no longer exists.
+
 ## Where the Kernel Is Compiled
 %%%
 tag := "generic-code-why"
 %%%
 
-A map at a concrete scalar is compiled where it is written. Inside a declaration at `Float64` or
-`Float32`, the default argument `map_code` of `Tensor.map` compiles the kernel of the lambda to C
-and declares it next to the declaration, as a family of kernels. The map runs it from a tuned
-size on:
+Every `map`, `zipWith` and reduction is one kernel, whatever the scalar. The elaborator translates
+the lambda into the kernel language where the map is written, and declares the kernel next to the
+declaration as `scale.ofFnK_1`, `scale.ofFnK_2`, … . A generic declaration gets its kernel the same way as
+one at `Float64`: the kernel does not depend on the scalar, only its compiled code does.
 
-```lean
-def square64 (x : Float64^[3]) : Float64^[3] :=
-  x.map fun v => v * v
-```
-```lean (name := square64Kernel)
-#check @square64.map_1
-```
-```leanOutput square64Kernel
-square64.map_1 : ℕ → KernelLang.Kernel
-```
+The code is compiled when it is first needed. At a host scalar a map runs a Lean loop below a size
+and one launch from that size on: 400 entries for `map`, `zipWith` and `mapSum`, 128 for `mapMax`,
+`maxEntry` and `minEntry`. At its first launch in a process NumLean's JIT compiles the kernel to C,
+with the compiler named by `NUMLEAN_CC`, else the `clang` of the Lean toolchain, else `cc`. That
+takes 0.1 to 0.3 s per kernel. The code is kept in a cache on disk (`~/.cache/numlean/jit`, or
+under `XDG_CACHE_HOME`), so later processes load it. The values are the same on every path, since
+the law of the class fixes them; only the speed differs.
 
-Code generic in `R` does not know the scalar where it is elaborated, so there is nothing to
-compile then. Neither `scale` nor a function that calls it at `Float64` gets a kernel of its own:
+`NUMLEAN_JIT=off` turns the JIT off: maps then run the Lean loop at every size. `NUMLEAN_JIT=warn`
+reports what the JIT compiles. A program that must not call a compiler at run time compiles the
+kernels of a declaration with its module, by the attribute `@[jit_precompile Float64]` (or
+`Float32`, or both) on the declaration, generic or not.
 
-```lean
-def scale64 (x : Float64^[3]) : Float64^[3] :=
-  scale 2.0 x
-```
-```lean +error (name := scaleNoKernel)
-#check @scale.map_1
-```
-```leanOutput scaleNoKernel
-Unknown constant `GenericCodeChapter.scale.map_1`
-```
-```lean +error (name := scale64NoKernel)
-#check @scale64.map_1
-```
-```leanOutput scale64NoKernel
-Unknown constant `GenericCodeChapter.scale64.map_1`
-```
-
-A generic map is compiled when it runs. At `Float64` and `Float32`, `map` and `zipWith` run a loop
-below a tuned size (4096 entries); from that size on NumLean's host JIT compiles the kernel of the
-lambda to C at its first launch and keeps it in a cache on disk (`~/.cache/numlean/jit`). The first
-launch costs some hundred milliseconds, later processes load the cached code. `mapSum` always runs
-the loop. `maxEntry` and `minEntry` (and so `softmax` and `logSumExp`) use compiled folds of the
-library from a tuned size on. The values are the same on every path, since the law of the class
-fixes them; only the speed differs. The variable `NUMLEAN_JIT=off` turns the JIT off, and
-`NUMLEAN_JIT=warn` reports what it compiles.
-
-From 2026-11-22 to December 2026, {name}`RealModelOps` did not carry `TensorKernelOps`, and code
-that maps kernels took a second binder `[TensorKernelOps Rs R]`. NumLean's host JIT made it a
-parent again. Code that still has the second binder compiles, with a warning of the linter
-`overlappingInstances`: the binder can be inferred from the model in two ways. Delete it.
-
-Complex code is the same. `cmap`, `czipWith`, `cmapSum` and `cmapMax` resolve
-`ComplexTensorKernelOps Ks K` to NumLean's one generic instance, which runs the loops on any
-storage; `[ComplexModelOps R K Ks]` alone is enough. There are no compiled complex map kernels
+Complex tensors have the same `map`, `zipWith`, `mapSum` and `mapMax`, with compiled kernels at
+`Complex64` and `Complex32`. Code generic in the complex scalar `K` under
+`[ComplexModelOps R K Ks]` also needs `[PairStorage R K Rs Ks] [ComplexPairMapArith R K]` for them
 (see {ref "class-map"}[Class Map]).
 
 # One Function at Float64, Float32 and ℝ
@@ -482,8 +453,9 @@ SciLean's solvers take the scalar binder and the state classes they use, and not
 
 Code passed to a solver, such as a right-hand side that maps kernels, needs nothing beyond
 `[RealModelOps R Rs]` either. NumLeanAD's generic derivatives (`assuming lawful`,
-{ref "computing-derivatives"}[Computing derivatives]) assume `LawfulRealModelOps R`, which contains
-the kernel law `LawfulTensorKernelOps Rs R`.
+{ref "computing-derivatives"}[Computing derivatives]) assume `LawfulRealModelOps R`, the laws of
+the scalar and of the tensor operations. The kernels need no law of their own: that a launch
+computes what the kernel says is a field of every backend.
 
 ```lean -show
 end GenericCodeChapter
