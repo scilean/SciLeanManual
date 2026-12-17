@@ -40,8 +40,7 @@ def axpy : ElemKernel .real := kernel% (a : real) [x, y] =>
 ```
 
 A body has `let`, `let mut`, assignments, `for i in [lo:hi] do`, `if … then … else`, and the
-functions `sqrt exp log sin cos abs min max`. A branch is allowed, which `compile_map` refuses
-({ref "arithmetic-map"}[Arithmetic and Reductions]):
+functions `sqrt exp log sin cos tanh abs min max`:
 
 ```lean
 def relu : ElemKernel .real := kernel% [x] =>
@@ -167,64 +166,47 @@ A proof about a kernel that calls `sqNorm` uses its `spec`, through `KFun.correc
 tag := "kernel-language-compiled"
 %%%
 
-`ElemKernel.run` at `Float64` goes through the default `KernelOps` instance, and that instance is the
-interpreter of the IR (`Kernel.evalTensor`). It runs launches of at most `semanticsSmall`
-($`2^{16}`) work items silently. A larger launch stops the program with a message on standard error,
-unless the environment variable `NUMLEAN_ALLOW_SEMANTICS=1` is set; with it, the interpreter runs,
-sound and slow (`NumLean/Kernel/Run/Semantics.lean`). Under `#eval` the stop ends the `lean`
-process with exit code 1, so the module does not build. At this pin the message does not reach the
-output of `lake lean`: a launch of $`10^5` work items in `#eval` exits silently, and runs with the
-opt-in.
+A launch is run by the backend of the scalar, the class {name}`NumLean.KernelLang.KernelOps`. Code
+generic in `R` finds it in the model ({ref "generic-code-kernels"}[Kernels in generic code]). At
+`Float64` and `Float32` the backend is the CPU, and it runs compiled code. At the first launch of a
+kernel in a process, NumLean's JIT prints the kernel as C, compiles it and loads it. The code is
+kept on disk, so later processes only load it
+({ref "performance-jit"}[Performance] has the compiler, the cache and the settings).
+
+Nothing is declared for this. The launch above is the same at any size:
+
+```lean
+def ramp (n : Nat) : Float64^[n] := ⊞ i => i.val.toFloat
+```
+```lean (name := runLarge)
+#eval (axpyRun 2.0 (ramp 100000) (ramp 100000)).sum
+```
+```leanOutput runLarge
+14999850000.000000
+```
+
+A program that must not call a C compiler when it runs compiles the kernel with the module.
+`kernel_precompile` names a kernel and the scalars:
+
+```lean
+kernel_precompile axpy at Float32, Float64
+```
+
+`@[jit_precompile Float32, Float64]` on a declaration does the same for every kernel that the
+declaration launches. Neither changes a declaration or a result.
+
+## Without Compiled Code
+
+The interpreter of the IR (`Kernel.evalTensor`) defines what a launch means. It also runs the launch
+when there is no compiled code: with the JIT turned off (`NUMLEAN_JIT=off`) or no C compiler, or for
+a kernel that calls a primitive defined outside NumLean. The interpreter is sound and slow, so it
+runs silently only up to `semanticsSmall` ($`2^{16}`) work items. A larger launch stops the program
+with a message on standard error, unless the environment variable `NUMLEAN_ALLOW_SEMANTICS=1` is set
+(`NumLean/Kernel/Run/Semantics.lean`). Under `#eval` the stop ends the `lean` process with exit code
+1, so the module does not build. At this pin the message does not reach the output of `lake lean`.
 
 ```lean -show
 end KernelLanguageChapter
-namespace KernelLanguageCompiled
-```
-
-Compiled code comes from the attribute `@[kernel_extern]`. It evaluates the kernel when the constant
-is compiled, prints its C into the C of the module, and declares the compiled code `axpy.host32` and
-`axpy.host64`, and launches on the operands themselves, `axpy.launch32` and `axpy.launch64`
-(`NumLean/Kernel/Host/Extern/Attr.lean`):
-
-```lean
-@[kernel_extern]
-def axpy : ElemKernel .real := kernel% (a : real) [x, y] =>
-  return a * x[gid] + y[gid]
-```
-```lean (name := hostCheck)
-#check axpy.host64
-```
-```leanOutput hostCheck
-KernelLanguageCompiled.axpy.host64 : Host.Code axpy.toKernel Float64
-```
-
-`axpy.run` still interprets: there is no `KernelOps Float64` instance that finds this code.
-`ElemKernel.runHost` is `ElemKernel.run` with the compiled code passed explicitly. Logically it is
-the same launch; its code is one call of the C:
-
-```lean
-def axpyC {n : Nat} (a : Float64) (x y : Float64^[n]) :
-    Float64^[n] :=
-  axpy.runHost axpy.host64 (a, ()) (↑x, ↑y, ()) (Fin n)
-```
-
-The C lives in the compiled module. The elaborator of the same module has no native code for it, so
-`#eval` there fails. Launch it from a module that imports this one, or from a program:
-
-```lean +error (name := sameModule)
-#eval axpyC 2.0 ⊞[1.0, 2.0] ⊞[10.0, 20.0]
-```
-```leanOutput sameModule
-Could not find native implementation of external declaration 'KernelLanguageCompiled.axpy.cert64' (symbols 'lp_SciLeanManual_KernelLanguageCompiled_axpy_cert64___boxed' or 'lp_SciLeanManual_KernelLanguageCompiled_axpy_cert64').
-For declarations from `Init`, `Std`, or `Lean`, you need to set `supportInterpreter := true` in the relevant `lean_exe` statement in your `lakefile.lean`.
-```
-
-A compiled launch falls back to the interpreter only when its numbers have no compiled code (integers
-wider than 64 bits, a grid with more axes than the code serves, and similar). That fall-back also
-stops the program unless `NUMLEAN_ALLOW_SEMANTICS=1`.
-
-```lean -show
-end KernelLanguageCompiled
 ```
 
 # Further Reading
